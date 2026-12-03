@@ -1504,6 +1504,7 @@ class MainActivity : ComponentActivity() {
                   currentRoute != "music_flow" &&
                   currentRoute != "uptime" &&
                   currentRoute != "wrapped" &&
+                  currentRoute != "developer_birthday" &&
                   currentRoute?.startsWith("settings") != true
               ) {
                 Box {

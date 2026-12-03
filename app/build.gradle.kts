@@ -33,8 +33,8 @@ android {
     applicationId = "vibe.ntra.sr1va.music"
     minSdk = 26
     targetSdk = 36
-    versionCode = 168
-    versionName = "1.4.6"
+    versionCode = 169
+    versionName = "1.4.7"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true

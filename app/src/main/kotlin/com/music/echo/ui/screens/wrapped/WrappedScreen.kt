@@ -2,27 +2,87 @@ package com.music.echo.ui.screens.wrapped
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -33,16 +93,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.music.innertube.models.WatchEndpoint
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
-import echo.music.iad1tya.db.entities.Artist
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -53,21 +115,27 @@ private const val SLIDE_DURATION_MS = 8500L
 private val Song?.artistsText: String
   get() = this?.artists?.joinToString(", ") { it.name } ?: "Various Artists"
 
+private val ObsidianBase = Color(0xFF0B0B12)
+private val LavenderTitle = Color(0xFFB8ACFF)
+private val MintAccent = Color(0xFF8EF4C8)
+private val CoralAccent = Color(0xFFFF8F7A)
+private val HoloGold = Color(0xFFF4D078)
+private val HoloMint = Color(0xFF9EEFD0)
+private val HoloViolet = Color(0xFF5A4AE3)
+private val HoloDeepViolet = Color(0xFF4232B8)
+
 @Immutable
-data class SpotifySlideTheme(
-  val background: Color,
-  val headline: Color,
-  val label: Color,
-  val bodyText: Color,
-  val logoTint: Color,
-  val cardSurface: Color,
-  val progressColor: Color
+private data class SlideAuraTheme(
+  val auraTop: Color,
+  val auraBottom: Color,
+  val accent: Color,
+  val showThermalContours: Boolean = false,
 )
 
 @Composable
 fun WrappedScreen(
   navController: NavController,
-  viewModel: EchoWrappedViewModel = hiltViewModel()
+  viewModel: EchoWrappedViewModel = hiltViewModel(),
 ) {
   val context = LocalContext.current
   val uiState by viewModel.uiState.collectAsState()
@@ -79,20 +147,24 @@ fun WrappedScreen(
   when (val state = uiState) {
     is WrappedUiState.Loading -> {
       Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF0A0A0E)),
-        contentAlignment = Alignment.Center
+        modifier = Modifier.fillMaxSize().background(ObsidianBase),
+        contentAlignment = Alignment.Center,
       ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           CircularProgressIndicator(
-            color = Color(0xFF00F5D4),
+            color = MintAccent,
             strokeWidth = 3.dp,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(44.dp),
           )
           Spacer(modifier = Modifier.height(20.dp))
           Text(
-            "Synthesizing your year in music…",
+            "Synthesizing your Vibe Wrap…",
             color = Color.White.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp)
+            style =
+              MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.3.sp,
+              ),
           )
         }
       }
@@ -102,7 +174,7 @@ fun WrappedScreen(
       InsufficientDataView(
         state = state,
         onTryAllTime = { viewModel.setTimeRange(WrappedTimeRange.ALL_TIME) },
-        onBack = { navController.navigateUp() }
+        onBack = { navController.navigateUp() },
       )
     }
 
@@ -111,12 +183,10 @@ fun WrappedScreen(
       var currentSlide by remember { mutableIntStateOf(0) }
       var isPaused by remember { mutableStateOf(false) }
       var slideProgress by remember { mutableFloatStateOf(0f) }
-      var selectedPosterTheme by remember { mutableStateOf(WrappedPosterTheme.VIOLET_MINT) }
+      var selectedPosterTheme by remember { mutableStateOf(WrappedPosterTheme.OBSIDIAN_GREEN) }
       val coroutineScope = rememberCoroutineScope()
-
       val currentSlideUpdated by rememberUpdatedState(currentSlide)
 
-      // Handle system back gesture
       BackHandler {
         currentSlide = 0
         slideProgress = 0f
@@ -124,9 +194,9 @@ fun WrappedScreen(
         navController.navigateUp()
       }
 
-      val isPlaybackPlaying by (playerConnection?.isPlaying ?: MutableStateFlow(false)).collectAsState()
+      val isPlaybackPlaying by
+        (playerConnection?.isPlaying ?: MutableStateFlow(false)).collectAsState()
 
-      // Auto-play top song in the background when going through Wrapped
       LaunchedEffect(data.topSong) {
         val topSong = data.topSong
         if (topSong != null && playerConnection != null) {
@@ -135,8 +205,8 @@ fun WrappedScreen(
             playerConnection.playQueue(
               YouTubeQueue(
                 endpoint = WatchEndpoint(topSong.id),
-                preloadItem = topSong.toMediaMetadata()
-              )
+                preloadItem = topSong.toMediaMetadata(),
+              ),
             )
           } else if (!playerConnection.isPlaying.value) {
             playerConnection.play()
@@ -144,19 +214,12 @@ fun WrappedScreen(
         }
       }
 
-      // Pause playback when leaving Wrapped
-      DisposableEffect(Unit) {
-        onDispose {
-          playerConnection?.pause()
-        }
-      }
+      DisposableEffect(Unit) { onDispose { playerConnection?.pause() } }
 
-      // 60fps Smooth Slide Progress with accurate elapsed timer
       LaunchedEffect(currentSlide, isPaused) {
         if (isPaused) return@LaunchedEffect
         slideProgress = 0f
         val startTime = System.currentTimeMillis()
-
         while (!isPaused) {
           val elapsed = System.currentTimeMillis() - startTime
           val p = (elapsed.toFloat() / SLIDE_DURATION_MS).coerceIn(0f, 1f)
@@ -174,101 +237,33 @@ fun WrappedScreen(
         }
       }
 
-      // Authentic Spotify Wrapped Distinct Color Themes per slide
-      val currentTheme = when (currentSlide) {
-        0 -> SpotifySlideTheme(
-          background = Color(0xFF5925DC), // Electric Violet (John Mayer vibe)
-          headline = Color(0xFFFFFFFF),
-          label = Color(0xFF00F5D4),      // Neon Mint
-          bodyText = Color(0xFFE9D5FF),
-          logoTint = Color(0xFFFFFFFF),
-          cardSurface = Color(0xFF4318B0),
-          progressColor = Color(0xFF00F5D4)
-        )
-        1 -> SpotifySlideTheme(
-          background = Color(0xFFFFC700), // Punchy Sunny Yellow (Anne-Marie)
-          headline = Color(0xFF0A0A0A),   // Deep Black
-          label = Color(0xFF1E293B),
-          bodyText = Color(0xFF1E293B),
-          logoTint = Color(0xFF0A0A0A),
-          cardSurface = Color(0xFFE5B300),
-          progressColor = Color(0xFF0A0A0A)
-        )
-        2 -> SpotifySlideTheme(
-          background = Color(0xFF025940), // Forest Emerald Green
-          headline = Color(0xFF34D399),   // Electric Mint
-          label = Color(0xFFA7F3D0),
-          bodyText = Color(0xFFE6FFFA),
-          logoTint = Color(0xFFFFFFFF),
-          cardSurface = Color(0xFF034431),
-          progressColor = Color(0xFF34D399)
-        )
-        3 -> SpotifySlideTheme(
-          background = Color(0xFFE02424), // Fire Red / Crimson (Charlie Puth)
-          headline = Color(0xFFFFDF00),   // Canary Yellow
-          label = Color(0xFFFFDF00),
-          bodyText = Color(0xFFFFFFFF),
-          logoTint = Color(0xFFFFDF00),
-          cardSurface = Color(0xFFB91C1C),
-          progressColor = Color(0xFFFFDF00)
-        )
-        4 -> SpotifySlideTheme(
-          background = Color(0xFF1E40AF), // Royal Cobalt Blue
-          headline = Color(0xFFFFFFFF),
-          label = Color(0xFF38BDF8),      // Sky Blue
-          bodyText = Color(0xFFDBEAFE),
-          logoTint = Color(0xFFFFFFFF),
-          cardSurface = Color(0xFF1E3A8A),
-          progressColor = Color(0xFF38BDF8)
-        )
-        5 -> SpotifySlideTheme(
-          background = Color(0xFF4C1D95), // Deep Violet / Indigo (John Mayer)
-          headline = Color(0xFF00F5D4),   // Neon Mint / Cyan
-          label = Color(0xFF00F5D4),
-          bodyText = Color(0xFFF3E8FF),
-          logoTint = Color(0xFF00F5D4),
-          cardSurface = Color(0xFF3B0764),
-          progressColor = Color(0xFF00F5D4)
-        )
-        6 -> SpotifySlideTheme(
-          background = Color(0xFFEA580C), // Warm Sunset Tangerine (Kehlani)
-          headline = Color(0xFFFFFBEB),   // Warm Cream
-          label = Color(0xFFFEF3C7),
-          bodyText = Color(0xFFFFEDD5),
-          logoTint = Color(0xFFFFFBEB),
-          cardSurface = Color(0xFFC2410C),
-          progressColor = Color(0xFFFFFBEB)
-        )
-        7 -> SpotifySlideTheme(
-          background = Color(0xFF701A75), // Deep Plum Magenta
-          headline = Color(0xFFA3E635),   // Acid Lime
-          label = Color(0xFFA3E635),
-          bodyText = Color(0xFFFDF4FF),
-          logoTint = Color(0xFFA3E635),
-          cardSurface = Color(0xFF4A044E),
-          progressColor = Color(0xFFA3E635)
-        )
-        else -> SpotifySlideTheme(
-          background = selectedPosterTheme.composeBg,
-          headline = selectedPosterTheme.composeHeadline,
-          label = selectedPosterTheme.composeAccent,
-          bodyText = selectedPosterTheme.composeSecondary,
-          logoTint = selectedPosterTheme.composeHeadline,
-          cardSurface = selectedPosterTheme.composeBg,
-          progressColor = selectedPosterTheme.composeAccent
-        )
-      }
+      val auraTheme =
+        when (currentSlide) {
+          0 -> SlideAuraTheme(HoloViolet, Color(0xFF311B92), HoloGold)
+          1 -> SlideAuraTheme(Color(0xFF1D4ED8), Color(0xFF0E7490), MintAccent, showThermalContours = true)
+          2 -> SlideAuraTheme(Color(0xFF4C1D95), Color(0xFF1E3A8A), LavenderTitle, showThermalContours = true)
+          3 -> SlideAuraTheme(Color(0xFF9A3412), Color(0xFF4C1D95), CoralAccent)
+          4 -> SlideAuraTheme(Color(0xFF1E3A8A), Color(0xFF0F766E), MintAccent, showThermalContours = true)
+          5 -> SlideAuraTheme(Color(0xFF3730A3), Color(0xFF1E1B4B), HoloGold)
+          6 -> SlideAuraTheme(Color(0xFF7C2D12), Color(0xFF312E81), CoralAccent, showThermalContours = true)
+          7 -> SlideAuraTheme(Color(0xFF3B0764), Color(0xFF1E3A8A), LavenderTitle)
+          else ->
+            SlideAuraTheme(
+              selectedPosterTheme.composeBg,
+              Color(0xFF0F172A),
+              selectedPosterTheme.composeAccent,
+            )
+        }
 
-      val animatedBgColor by animateColorAsState(
-        targetValue = currentTheme.background,
-        animationSpec = tween(500, easing = FastOutSlowInEasing),
-        label = "SpotifyBgAnim"
-      )
+      val animTopAura by
+        animateColorAsState(auraTheme.auraTop, tween(550, easing = FastOutSlowInEasing), label = "topAura")
+      val animBottomAura by
+        animateColorAsState(auraTheme.auraBottom, tween(550, easing = FastOutSlowInEasing), label = "botAura")
 
       Box(
         modifier =
           Modifier.fillMaxSize()
-            .background(animatedBgColor)
+            .background(ObsidianBase)
             .pointerInput(Unit) {
               detectTapGestures(
                 onPress = {
@@ -291,21 +286,22 @@ fun WrappedScreen(
                       isPaused = false
                     }
                   }
-                }
+                },
               )
-            }
+            },
       ) {
-        Column(
-          modifier =
-            Modifier.fillMaxSize()
-              .systemBarsPadding()
-        ) {
-          // Top Segmented Progress Bar (Spotify Story style)
+        // 2026 Wrapped Ambient Aura + Optional Thermal Contour Waves
+        Wrapped2026Backdrop(
+          topAura = animTopAura,
+          bottomAura = animBottomAura,
+          showThermalContours = auraTheme.showThermalContours,
+        )
+
+        Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+          // Top Segmented Story Progress Bar
           Row(
-            modifier =
-              Modifier.fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
             for (i in 0 until SLIDE_COUNT) {
               val progress =
@@ -319,52 +315,49 @@ fun WrappedScreen(
                   Modifier.weight(1f)
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(currentTheme.headline.copy(alpha = 0.25f))
+                    .background(Color.White.copy(alpha = 0.22f)),
               ) {
                 Box(
                   modifier =
                     Modifier.fillMaxHeight()
                       .fillMaxWidth(progress)
-                      .background(currentTheme.progressColor)
+                      .background(auraTheme.accent),
                 )
               }
             }
           }
 
-          // Top Header: Echo Music Logo + Wordmark + Year Selector + Controls
+          // Top Header: Vibentra Brand + Year Pill + Share / Mute / Close
           Row(
-            modifier =
-              Modifier.fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
           ) {
-            // Brand Logo & Wordmark (Authentic Spotify placement)
             Row(
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Image(
                 painter = painterResource(R.drawable.ic_launcher_nobg),
-                contentDescription = "Echo Music Logo",
-                colorFilter = ColorFilter.tint(currentTheme.logoTint),
-                modifier = Modifier.size(24.dp)
+                contentDescription = "Vibentra Logo",
+                colorFilter = ColorFilter.tint(Color.White),
+                modifier = Modifier.size(22.dp),
               )
               Text(
-                "Echo Music",
-                style = MaterialTheme.typography.titleMedium.copy(
-                  fontWeight = FontWeight.Black,
-                  letterSpacing = (-0.5).sp,
-                  fontSize = 17.sp
-                ),
-                color = currentTheme.logoTint
+                "Vibentra",
+                style =
+                  MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.4).sp,
+                    fontSize = 17.sp,
+                  ),
+                color = Color.White,
               )
 
-              // Clickable Year Selector Pill
               Box(
                 modifier =
                   Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(currentTheme.headline.copy(alpha = 0.16f))
+                    .background(Color.White.copy(alpha = 0.14f))
                     .clickable {
                       val nextRange =
                         when (selectedRange) {
@@ -376,61 +369,84 @@ fun WrappedScreen(
                       currentSlide = 0
                       slideProgress = 0f
                     }
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
               ) {
                 Text(
                   data.yearLabel,
-                  style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Black,
-                    fontSize = 10.sp
-                  ),
-                  color = currentTheme.headline
+                  style =
+                    MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = FontWeight.Black,
+                      fontSize = 10.sp,
+                    ),
+                  color = auraTheme.accent,
                 )
               }
             }
 
-            // Right Actions: Audio Toggle & Close Button
             Row(
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              // Sound / Mute Toggle
+              // Quick Social Share from any slide
               Box(
                 modifier =
                   Modifier.size(34.dp)
                     .clip(CircleShape)
-                    .background(currentTheme.headline.copy(alpha = 0.16f))
+                    .background(Color.White.copy(alpha = 0.14f))
                     .clickable {
-                      if (isPlaybackPlaying) {
-                        playerConnection?.pause()
-                      } else {
-                        playerConnection?.play()
+                      isPaused = true
+                      coroutineScope.launch {
+                        WrappedShareHelper.shareWrappedSummary(
+                          context,
+                          data,
+                          posterTheme = selectedPosterTheme,
+                        )
                       }
                     },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  painter = painterResource(if (isPlaybackPlaying) R.drawable.volume_up else R.drawable.volume_off),
-                  contentDescription = if (isPlaybackPlaying) "Mute Background Music" else "Play Background Music",
-                  tint = currentTheme.headline,
-                  modifier = Modifier.size(16.dp)
+                  painter = painterResource(R.drawable.share),
+                  contentDescription = "Share to Social Media",
+                  tint = Color.White,
+                  modifier = Modifier.size(16.dp),
                 )
               }
 
-              // Close Button
               Box(
                 modifier =
                   Modifier.size(34.dp)
                     .clip(CircleShape)
-                    .background(currentTheme.headline.copy(alpha = 0.16f))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable {
+                      if (isPlaybackPlaying) playerConnection?.pause() else playerConnection?.play()
+                    },
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter =
+                    painterResource(
+                      if (isPlaybackPlaying) R.drawable.volume_up else R.drawable.volume_off,
+                    ),
+                  contentDescription = if (isPlaybackPlaying) "Mute" else "Unmute",
+                  tint = Color.White,
+                  modifier = Modifier.size(16.dp),
+                )
+              }
+
+              Box(
+                modifier =
+                  Modifier.size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.14f))
                     .clickable { navController.navigateUp() },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
               ) {
                 Icon(
                   painter = painterResource(R.drawable.close),
                   contentDescription = "Close",
-                  tint = currentTheme.headline,
-                  modifier = Modifier.size(16.dp)
+                  tint = Color.White,
+                  modifier = Modifier.size(16.dp),
                 )
               }
             }
@@ -439,61 +455,57 @@ fun WrappedScreen(
           // Main Interactive Slide Stage
           Box(
             modifier =
-              Modifier.weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center
+              Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
           ) {
             AnimatedContent(
               targetState = currentSlide,
               transitionSpec = {
-                if (targetState > initialState) {
-                  (slideInVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy)
-                  ) { it / 3 } + fadeIn(tween(350)))
-                    .togetherWith(
-                      slideOutVertically { -it / 4 } + fadeOut(tween(250))
-                    )
-                } else {
-                  (slideInVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy)
-                  ) { -it / 3 } + fadeIn(tween(350)))
-                    .togetherWith(
-                      slideOutVertically { it / 4 } + fadeOut(tween(250))
-                    )
-                }
+                val enter =
+                  slideInVertically(
+                    animationSpec =
+                      spring(
+                        stiffness = Spring.StiffnessMediumLow,
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                      ),
+                  ) { if (targetState > initialState) it / 4 else -it / 4 } +
+                    fadeIn(tween(320)) +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(320))
+                val exit =
+                  slideOutVertically(tween(220)) {
+                    if (targetState > initialState) -it / 5 else it / 5
+                  } + fadeOut(tween(200))
+                enter.togetherWith(exit)
               },
-              label = "SpotifySlideTransition"
+              label = "Wrapped2026SlideTransition",
             ) { slideIndex ->
               when (slideIndex) {
-                0 -> IntroSlideSpotify(data, currentTheme) {
-                  currentSlide = 1
-                  slideProgress = 0f
-                }
-                1 -> MinutesSlideSpotify(data, currentTheme)
-                2 -> ExplorationSlideSpotify(data, currentTheme)
+                0 ->
+                  IntroSlide2026(
+                    data = data,
+                    onStartClick = {
+                      currentSlide = 1
+                      slideProgress = 0f
+                    },
+                  )
+                1 -> MinutesSlide2026(data = data)
+                2 -> SonicRangeSlide2026(data = data)
                 3 ->
-                  TopSongSlideSpotify(
+                  TopSongSlide2026(
                     song = data.topSong,
                     data = data,
-                    theme = currentTheme,
                     isPlaybackPlaying = isPlaybackPlaying,
                     onTogglePlay = {
-                      if (isPlaybackPlaying) {
-                        playerConnection?.pause()
-                      } else {
-                        playerConnection?.play()
-                      }
-                    }
+                      if (isPlaybackPlaying) playerConnection?.pause() else playerConnection?.play()
+                    },
                   )
-                4 -> Top5SongsSlideSpotify(data, currentTheme)
-                5 -> TopArtistSlideSpotify(data, currentTheme)
-                6 -> Top5ArtistsSlideSpotify(data, currentTheme)
-                7 -> MusicalPersonaSlideSpotify(data, currentTheme)
+                4 -> Top5SongsSlide2026(data = data)
+                5 -> TopArtistTicketSlide2026(data = data)
+                6 -> Top5ArtistsStackedSlide2026(data = data)
+                7 -> SoundStatusSlide2026(data = data)
                 8 ->
-                  RecapSlideSpotify(
+                  RecapSlide2026(
                     data = data,
-                    theme = currentTheme,
                     selectedPosterTheme = selectedPosterTheme,
                     onSelectPosterTheme = { selectedPosterTheme = it },
                     isSaving = isSavingPlaylist,
@@ -501,25 +513,67 @@ fun WrappedScreen(
                     onSavePlaylist = {
                       viewModel.createWrappedPlaylist(data) { success ->
                         Toast.makeText(
-                          context,
-                          if (success) "Saved 'Your ${data.yearLabel} Wrapped' to library!"
-                          else "Failed to create playlist",
-                          Toast.LENGTH_SHORT
-                        ).show()
+                            context,
+                            if (success) "Saved 'Your ${data.yearLabel} Vibe Wrap' to library!"
+                            else "Failed to create playlist",
+                            Toast.LENGTH_SHORT,
+                          )
+                          .show()
                       }
                     },
                     onShare = {
+                      isPaused = true
                       coroutineScope.launch {
-                        WrappedShareHelper.shareWrappedSummary(context, data, posterTheme = selectedPosterTheme)
+                        WrappedShareHelper.shareWrappedSummary(
+                          context,
+                          data,
+                          posterTheme = selectedPosterTheme,
+                        )
                       }
                     },
                     onReplay = {
                       currentSlide = 0
                       slideProgress = 0f
                       isPaused = false
-                    }
+                    },
                   )
               }
+            }
+          }
+
+          // Bottom Brand Footer (Image 1 & Image 3 style)
+          if (currentSlide != 8) {
+            Row(
+              modifier =
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Box(
+                modifier =
+                  Modifier.size(30.dp)
+                    .clip(CircleShape)
+                    .background(LavenderTitle.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Image(
+                  painter = painterResource(R.drawable.ic_launcher_nobg),
+                  contentDescription = null,
+                  colorFilter = ColorFilter.tint(LavenderTitle),
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+
+              Text(
+                text = "VIBENTRA.APP/WRAPPED",
+                style =
+                  MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.1.sp,
+                    fontSize = 11.sp,
+                  ),
+                color = LavenderTitle.copy(alpha = 0.9f),
+              )
             }
           }
         }
@@ -528,129 +582,55 @@ fun WrappedScreen(
   }
 }
 
-// -------------------------------------------------------------
-// SLIDE 0: INTRO POSTER (Electric Violet & Neon Mint)
-// -------------------------------------------------------------
 @Composable
-private fun IntroSlideSpotify(
-  data: WrappedData,
-  theme: SpotifySlideTheme,
-  onStartClick: () -> Unit
+private fun Wrapped2026Backdrop(
+  topAura: Color,
+  bottomAura: Color,
+  showThermalContours: Boolean,
 ) {
-  Column(
-    modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
-  ) {
-    Column {
-      Text(
-        text = "YOUR ${data.yearLabel.uppercase()} WRAPPED",
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 13.sp
+  Canvas(modifier = Modifier.fillMaxSize()) {
+    // Top & bottom atmospheric glows
+    drawCircle(
+      brush =
+        Brush.radialGradient(
+          colors = listOf(topAura.copy(alpha = 0.42f), Color.Transparent),
+          center = Offset(size.width * 0.5f, size.height * 0.14f),
+          radius = size.width * 0.95f,
         ),
-        color = theme.label
-      )
+      radius = size.width * 0.95f,
+      center = Offset(size.width * 0.5f, size.height * 0.14f),
+    )
 
-      Spacer(modifier = Modifier.height(10.dp))
-
-      Text(
-        text = "THE MUSIC\nTHAT DEFINED\nYOUR YEAR.",
-        style = MaterialTheme.typography.displayMedium.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 46.sp,
-          lineHeight = 48.sp,
-          letterSpacing = (-2).sp
+    drawCircle(
+      brush =
+        Brush.radialGradient(
+          colors = listOf(bottomAura.copy(alpha = 0.38f), Color.Transparent),
+          center = Offset(size.width * 0.5f, size.height * 0.88f),
+          radius = size.width * 0.9f,
         ),
-        color = theme.headline
-      )
-    }
+      radius = size.width * 0.9f,
+      center = Offset(size.width * 0.5f, size.height * 0.88f),
+    )
 
-    // Hero Geometric Album Art Stack
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 12.dp),
-      contentAlignment = Alignment.Center
-    ) {
-      // Background Accent Offset Card
-      Box(
-        modifier = Modifier
-          .size(240.dp)
-          .offset(x = 12.dp, y = 12.dp)
-          .clip(RoundedCornerShape(16.dp))
-          .background(theme.label)
-      )
-
-      // Main Artwork Card
-      Box(
-        modifier = Modifier
-          .size(240.dp)
-          .clip(RoundedCornerShape(16.dp))
-          .background(theme.cardSurface)
-          .shadow(16.dp, RoundedCornerShape(16.dp))
-      ) {
-        if (!data.topSong?.thumbnailUrl.isNullOrBlank()) {
-          AsyncImage(
-            model = data.topSong.thumbnailUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-          )
-        } else {
-          Box(
-            modifier = Modifier.fillMaxSize().background(theme.cardSurface),
-            contentAlignment = Alignment.Center
-          ) {
-            Image(
-              painter = painterResource(R.drawable.ic_launcher_nobg),
-              contentDescription = null,
-              colorFilter = ColorFilter.tint(theme.headline),
-              modifier = Modifier.size(72.dp)
-            )
-          }
-        }
-      }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-      Text(
-        text = "Every beat, replay, and late-night obsession that soundtracked your life on Echo Music.",
-        style = MaterialTheme.typography.bodyLarge.copy(
-          fontSize = 16.sp,
-          fontWeight = FontWeight.Medium,
-          lineHeight = 22.sp
-        ),
-        color = theme.bodyText
-      )
-
-      // Stat Chips
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        SpotifyStatPill("${data.totalMinutes} MINS", theme)
-        SpotifyStatPill("${data.uniqueSongsCount} SONGS", theme)
-        SpotifyStatPill("${data.uniqueArtistsCount} ARTISTS", theme)
-      }
-
-      // Punchy Primary Button
-      Button(
-        onClick = onStartClick,
-        shape = RoundedCornerShape(28.dp),
-        colors = ButtonDefaults.buttonColors(
-          containerColor = theme.label,
-          contentColor = theme.background
-        ),
-        modifier = Modifier.fillMaxWidth().height(52.dp)
-      ) {
-        Text(
-          "START YOUR REPLAY",
-          style = MaterialTheme.typography.labelLarge.copy(
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.2.sp,
-            fontSize = 13.sp
-          )
+    // Topographic thermal contour rings (matching Image 2 & Listening Age style)
+    if (showThermalContours) {
+      val contourColors =
+        listOf(
+          HoloViolet.copy(alpha = 0.28f),
+          Color(0xFF06B6D4).copy(alpha = 0.28f),
+          Color(0xFF84CC16).copy(alpha = 0.25f),
+          HoloGold.copy(alpha = 0.26f),
+          CoralAccent.copy(alpha = 0.22f),
+        )
+      val origin = Offset(size.width * 0.52f, -size.height * 0.02f)
+      contourColors.forEachIndexed { index, color ->
+        val w = size.width * (1.15f - index * 0.17f)
+        val h = size.height * (0.28f - index * 0.042f)
+        drawOval(
+          color = color,
+          topLeft = Offset(origin.x - w / 2f, origin.y - h / 3f),
+          size = Size(w, h),
+          style = Stroke(width = 18f - index * 2f),
         )
       }
     }
@@ -658,1304 +638,1182 @@ private fun IntroSlideSpotify(
 }
 
 // -------------------------------------------------------------
-// SLIDE 1: TOTAL MINUTES (Anne-Marie Sunny Yellow Aesthetic)
+// SLIDE 0: STARTING SLIDE (Image 3 — Vibentra 2026 Wrapped)
 // -------------------------------------------------------------
 @Composable
-private fun MinutesSlideSpotify(
+private fun IntroSlide2026(
   data: WrappedData,
-  theme: SpotifySlideTheme
+  onStartClick: () -> Unit,
 ) {
   Column(
-    modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
+    modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+    verticalArrangement = Arrangement.SpaceBetween,
   ) {
-    Column {
-      Text(
-        text = "TOTAL LISTENING TIME",
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 13.sp
-        ),
-        color = theme.label
-      )
-
-      Spacer(modifier = Modifier.height(14.dp))
-
-      Text(
-        text = "${data.totalMinutes}",
-        style = MaterialTheme.typography.displayLarge.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 92.sp,
-          lineHeight = 92.sp,
-          letterSpacing = (-4).sp
-        ),
-        color = theme.headline
-      )
-
-      Text(
-        text = "MINUTES",
-        style = MaterialTheme.typography.headlineMedium.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 32.sp,
-          letterSpacing = 3.sp
-        ),
-        color = theme.headline
-      )
-    }
-
-    // Editorial Wording
-    Text(
-      text = "You spent ${data.totalMinutes} minutes listening to music this year. That's ${(data.totalMinutes / 60.0).let { String.format("%.1f", it) }} hours of soundtracking your everyday life.",
-      style = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 20.sp,
-        fontWeight = FontWeight.SemiBold,
-        lineHeight = 28.sp
-      ),
-      color = theme.bodyText
-    )
-
-    // Contrast Bento Blocks
+    // Top bar inside intro: "| VIBENTRA" & "SWIPE >"
     Row(
       modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(12.dp)
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-      Box(
-        modifier = Modifier
-          .weight(1f)
-          .clip(RoundedCornerShape(16.dp))
-          .background(theme.headline.copy(alpha = 0.08f))
-          .padding(16.dp)
-      ) {
-        Column {
-          Text(
-            "${data.totalMinutes / 60} HOURS",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-            color = theme.headline
-          )
-          Text(
-            "Total Airtime",
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-            color = theme.bodyText
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+          modifier =
+            Modifier.size(28.dp)
+              .clip(CircleShape)
+              .background(
+                Brush.linearGradient(listOf(HoloViolet, Color(0xFF38BDF8), HoloMint)),
+              ),
+          contentAlignment = Alignment.Center,
+        ) {
+          Image(
+            painter = painterResource(R.drawable.ic_launcher_nobg),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(Color.White),
+            modifier = Modifier.size(17.dp),
           )
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = "| VIBENTRA",
+          style =
+            MaterialTheme.typography.labelMedium.copy(
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 1.4.sp,
+              fontSize = 12.sp,
+            ),
+          color = Color.White.copy(alpha = 0.85f),
+        )
       }
 
+      Text(
+        text = "SWIPE ▶",
+        style =
+          MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+            fontSize = 11.sp,
+          ),
+        color = Color.White.copy(alpha = 0.85f),
+        modifier = Modifier.clickable(onClick = onStartClick),
+      )
+    }
+
+    // Center: Large Glowing Iridescent Vibentra Emblem
+    Box(
+      modifier = Modifier.fillMaxWidth().weight(1f),
+      contentAlignment = Alignment.Center,
+    ) {
       Box(
-        modifier = Modifier
-          .weight(1f)
-          .clip(RoundedCornerShape(16.dp))
-          .background(theme.headline.copy(alpha = 0.08f))
-          .padding(16.dp)
+        modifier =
+          Modifier.size(240.dp)
+            .background(
+              Brush.radialGradient(
+                colors =
+                  listOf(
+                    HoloViolet.copy(alpha = 0.45f),
+                    HoloGold.copy(alpha = 0.16f),
+                    Color.Transparent,
+                  ),
+              ),
+            ),
+      )
+
+      Box(
+        modifier =
+          Modifier.size(196.dp)
+            .clip(CircleShape)
+            .background(
+              Brush.linearGradient(
+                colors = listOf(HoloGold, Color(0xFF88D969), HoloViolet),
+                start = Offset(0f, 0f),
+                end = Offset(450f, 450f),
+              ),
+            )
+            .clickable(onClick = onStartClick),
+        contentAlignment = Alignment.Center,
       ) {
-        Column {
-          Text(
-            if (data.totalMinutes > 3000) "Top 5%" else "Explorer",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-            color = theme.headline
-          )
-          Text(
-            "Listener Tier",
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-            color = theme.bodyText
-          )
-        }
+        Image(
+          painter = painterResource(R.drawable.ic_launcher_nobg),
+          contentDescription = "Vibentra Wrapped",
+          colorFilter = ColorFilter.tint(ObsidianBase),
+          modifier = Modifier.size(112.dp),
+        )
       }
+    }
+
+    // Bottom-Left Bold Display Headline (Replacing "SPOTIFY WRAPPED 2026 IS OUT NOW")
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+      Text(
+        text = "VIBENTRA WRAPPED",
+        style =
+          MaterialTheme.typography.headlineLarge.copy(
+            fontWeight = FontWeight.Black,
+            fontSize = 33.sp,
+            lineHeight = 36.sp,
+            letterSpacing = (-1).sp,
+          ),
+        color = Color.White,
+      )
+      Text(
+        text = "${data.yearLabel.uppercase()} IS OUT NOW",
+        style =
+          MaterialTheme.typography.headlineLarge.copy(
+            fontWeight = FontWeight.Black,
+            fontSize = 33.sp,
+            lineHeight = 36.sp,
+            letterSpacing = (-1).sp,
+          ),
+        color = Color.White,
+      )
     }
   }
 }
 
 // -------------------------------------------------------------
-// SLIDE 2: EXPLORATION (Forest Emerald Aesthetic)
+// SLIDE 1: MINUTES LISTENED (Image 2 Thermal Aura + Oversized Numeral)
 // -------------------------------------------------------------
 @Composable
-private fun ExplorationSlideSpotify(
-  data: WrappedData,
-  theme: SpotifySlideTheme
-) {
+private fun MinutesSlide2026(data: WrappedData) {
+  val formattedMinutes = NumberFormat.getNumberInstance(Locale.US).format(data.totalMinutes)
+  val hours = String.format(Locale.US, "%.1f", data.totalMinutes / 60f)
+
   Column(
-    modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
+    modifier = Modifier.fillMaxSize().padding(vertical = 24.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
   ) {
-    Column {
-      Text(
-        text = "HORIZONS EXPLORED",
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 13.sp
+    Text(
+      text = "My listening time",
+      style =
+        MaterialTheme.typography.titleLarge.copy(
+          fontWeight = FontWeight.Bold,
+          fontSize = 20.sp,
         ),
-        color = theme.label
-      )
+      color = LavenderTitle,
+    )
 
-      Spacer(modifier = Modifier.height(10.dp))
-
-      Text(
-        text = "You couldn't\nbe fenced in.",
-        style = MaterialTheme.typography.displayMedium.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 46.sp,
-          lineHeight = 48.sp,
-          letterSpacing = (-2).sp
-        ),
-        color = theme.headline
-      )
-    }
-
-    // 2 Giant Stat Blocks
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(18.dp))
-          .background(theme.cardSurface)
-          .padding(20.dp)
-      ) {
-        Column {
-          Text(
-            text = "${data.uniqueSongsCount}",
-            style = MaterialTheme.typography.displaySmall.copy(
-              fontWeight = FontWeight.Black,
-              fontSize = 58.sp,
-              lineHeight = 58.sp,
-              letterSpacing = (-2).sp
-            ),
-            color = theme.headline
-          )
-          Text(
-            text = "DIFFERENT SONGS PLAYED",
-            style = MaterialTheme.typography.labelLarge.copy(
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.sp
-            ),
-            color = theme.label
-          )
-        }
-      }
-
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(18.dp))
-          .background(theme.cardSurface)
-          .padding(20.dp)
-      ) {
-        Column {
-          Text(
-            text = "${data.uniqueArtistsCount}",
-            style = MaterialTheme.typography.displaySmall.copy(
-              fontWeight = FontWeight.Black,
-              fontSize = 58.sp,
-              lineHeight = 58.sp,
-              letterSpacing = (-2).sp
-            ),
-            color = theme.headline
-          )
-          Text(
-            text = "DISTINCT ARTISTS DISCOVERED",
-            style = MaterialTheme.typography.labelLarge.copy(
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.sp
-            ),
-            color = theme.label
-          )
-        }
-      }
-    }
+    Spacer(modifier = Modifier.height(14.dp))
 
     Text(
-      text = "From familiar favorites to fresh discoveries, your library had zero boundaries.",
-      style = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 17.sp,
-        fontWeight = FontWeight.Medium,
-        lineHeight = 24.sp
-      ),
-      color = theme.bodyText
+      text = formattedMinutes,
+      style =
+        MaterialTheme.typography.displayLarge.copy(
+          fontWeight = FontWeight.Black,
+          fontSize = 72.sp,
+          lineHeight = 74.sp,
+          letterSpacing = (-2.5).sp,
+        ),
+      color = MintAccent,
+      textAlign = TextAlign.Center,
     )
+
+    Text(
+      text = "minutes listened",
+      style =
+        MaterialTheme.typography.headlineSmall.copy(
+          fontWeight = FontWeight.Bold,
+          fontSize = 22.sp,
+        ),
+      color = Color.White,
+    )
+
+    Spacer(modifier = Modifier.height(22.dp))
+
+    Surface(
+      shape = CircleShape,
+      color = Color.White.copy(alpha = 0.08f),
+      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+    ) {
+      Text(
+        text = "$hours hours of nonstop Vibentra soundtrack",
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+        color = Color.White.copy(alpha = 0.85f),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+      )
+    }
   }
 }
 
 // -------------------------------------------------------------
-// SLIDE 3: TOP SONG (Charlie Puth Fire Red & Yellow Aesthetic)
+// SLIDE 2: SONIC RANGE / LISTENING AGE STYLE
 // -------------------------------------------------------------
 @Composable
-private fun TopSongSlideSpotify(
+private fun SonicRangeSlide2026(data: WrappedData) {
+  Column(
+    modifier = Modifier.fillMaxSize().padding(vertical = 24.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    Text(
+      text = "My sonic range",
+      style =
+        MaterialTheme.typography.titleLarge.copy(
+          fontWeight = FontWeight.Bold,
+          fontSize = 20.sp,
+        ),
+      color = LavenderTitle,
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    Text(
+      text = "${data.uniqueSongsCount}",
+      style =
+        MaterialTheme.typography.displayLarge.copy(
+          fontWeight = FontWeight.Black,
+          fontSize = 84.sp,
+          lineHeight = 84.sp,
+          letterSpacing = (-3).sp,
+        ),
+      color = LavenderTitle,
+    )
+
+    Text(
+      text = "unique tracks explored",
+      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+      color = Color.White.copy(alpha = 0.9f),
+    )
+
+    Spacer(modifier = Modifier.height(28.dp))
+
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      StatGlassBox(
+        value = "${data.uniqueArtistsCount}",
+        label = "Artists",
+        accent = HoloGold,
+        modifier = Modifier.weight(1f),
+      )
+      StatGlassBox(
+        value = "${data.uniqueAlbumsCount}",
+        label = "Albums",
+        accent = MintAccent,
+        modifier = Modifier.weight(1f),
+      )
+    }
+  }
+}
+
+@Composable
+private fun StatGlassBox(
+  value: String,
+  label: String,
+  accent: Color,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    shape = RoundedCornerShape(22.dp),
+    color = Color.White.copy(alpha = 0.08f),
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+    modifier = modifier,
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+    ) {
+      Text(
+        text = value,
+        style =
+          MaterialTheme.typography.headlineLarge.copy(
+            fontWeight = FontWeight.Black,
+            fontSize = 34.sp,
+          ),
+        color = accent,
+      )
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = Color.White.copy(alpha = 0.8f),
+      )
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// SLIDE 3: TOP SONG (Holographic Card + Play Preview)
+// -------------------------------------------------------------
+@Composable
+private fun TopSongSlide2026(
   song: Song?,
   data: WrappedData,
-  theme: SpotifySlideTheme,
   isPlaybackPlaying: Boolean,
-  onTogglePlay: () -> Unit
+  onTogglePlay: () -> Unit,
 ) {
-  val title = song?.title ?: "No Song Found"
-  val artists = song?.artistsText ?: "Various Artists"
-  val playCount = data.topSongStats?.songCountListened ?: 1
+  val playCount = data.topSongStats?.songCountListened ?: 0
+  val songMinutes = (data.topSongStats?.timeListened ?: 0L) / 60000L
 
   Column(
     modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
   ) {
-    Column {
-      Text(
-        text = "Top Track",
-        style = MaterialTheme.typography.titleLarge.copy(
-          fontWeight = FontWeight.Bold,
-          fontSize = 22.sp,
-          letterSpacing = (-0.5).sp
-        ),
-        color = theme.label
-      )
+    Text(
+      text = "My Top Song",
+      style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 21.sp),
+      color = LavenderTitle,
+    )
 
-      Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(18.dp))
 
-      Text(
-        text = title,
-        style = MaterialTheme.typography.displaySmall.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 44.sp,
-          lineHeight = 46.sp,
-          letterSpacing = (-1.5).sp
-        ),
-        color = theme.headline,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
-      )
-
-      Text(
-        text = artists,
-        style = MaterialTheme.typography.titleMedium.copy(
-          fontWeight = FontWeight.SemiBold,
-          fontSize = 18.sp
-        ),
-        color = theme.bodyText,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-      )
-    }
-
-    // Hero Offset Artwork (Charlie Puth style)
     Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 8.dp),
-      contentAlignment = Alignment.Center
-    ) {
-      Box(
-        modifier = Modifier
-          .size(240.dp)
-          .clip(RoundedCornerShape(14.dp))
-          .background(theme.cardSurface)
-          .shadow(16.dp, RoundedCornerShape(14.dp))
-      ) {
-        if (!song?.thumbnailUrl.isNullOrBlank()) {
-          AsyncImage(
-            model = song.thumbnailUrl,
-            contentDescription = title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+      modifier =
+        Modifier.fillMaxWidth(0.86f)
+          .graphicsLayer { rotationZ = 1.8f }
+          .shadow(22.dp, RoundedCornerShape(24.dp))
+          .clip(RoundedCornerShape(24.dp))
+          .background(
+            Brush.linearGradient(
+              colors = listOf(Color(0xFF2B1E54), Color(0xFF4C2A85), Color(0xFF8E3B46)),
+            ),
           )
-        } else {
-          Box(
-            modifier = Modifier.fillMaxSize().background(theme.cardSurface),
-            contentAlignment = Alignment.Center
-          ) {
+          .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
+          .padding(20.dp),
+    ) {
+      Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Box(
+          modifier =
+            Modifier.size(168.dp)
+              .clip(RoundedCornerShape(18.dp))
+              .background(Color.Black.copy(alpha = 0.35f))
+              .clickable(onClick = onTogglePlay),
+          contentAlignment = Alignment.Center,
+        ) {
+          if (!song?.thumbnailUrl.isNullOrBlank()) {
+            AsyncImage(
+              model = song.thumbnailUrl,
+              contentDescription = song.title,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
             Icon(
               painter = painterResource(R.drawable.music_note),
               contentDescription = null,
-              tint = theme.headline,
-              modifier = Modifier.size(64.dp)
+              tint = Color.White,
+              modifier = Modifier.size(54.dp),
             )
           }
-        }
-      }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      // Authentic Spotify Editorial Text
-      Text(
-        text = "You spent ${playCount * 4} minutes with your favorite track, playing it $playCount times, and the pleasure is all theirs.",
-        style = MaterialTheme.typography.bodyLarge.copy(
-          fontSize = 17.sp,
-          fontWeight = FontWeight.Medium,
-          lineHeight = 24.sp
-        ),
-        color = theme.bodyText
-      )
-
-      // Live Soundtrack Capsule
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = theme.headline,
-        modifier = Modifier.clickable(onClick = onTogglePlay)
-      ) {
-        Row(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          AnimatedEqualizerBars(
-            color = theme.background,
-            height = 16.dp,
-            isPlaying = isPlaybackPlaying
-          )
-          Text(
-            "SOUNDTRACKING WRAPPED",
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.sp,
-              fontSize = 10.sp
-            ),
-            color = theme.background
-          )
-          Icon(
-            painter = painterResource(if (isPlaybackPlaying) R.drawable.pause else R.drawable.play),
-            contentDescription = null,
-            tint = theme.background,
-            modifier = Modifier.size(14.dp)
-          )
-        }
-      }
-    }
-  }
-}
-
-// -------------------------------------------------------------
-// SLIDE 4: TOP 5 SONGS (Royal Cobalt Blue Countdown)
-// -------------------------------------------------------------
-@Composable
-private fun Top5SongsSlideSpotify(
-  data: WrappedData,
-  theme: SpotifySlideTheme
-) {
-  Column(
-    modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
-  ) {
-    Column {
-      Text(
-        text = "HEAVY ROTATION",
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 13.sp
-        ),
-        color = theme.label
-      )
-
-      Spacer(modifier = Modifier.height(8.dp))
-
-      Text(
-        text = "Your Top 5 Songs",
-        style = MaterialTheme.typography.displaySmall.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 40.sp,
-          lineHeight = 42.sp,
-          letterSpacing = (-1.5).sp
-        ),
-        color = theme.headline
-      )
-    }
-
-    // Top 5 Editorial Numbered Rows
-    Column(
-      modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-      data.top5Songs.take(5).forEachIndexed { index, song ->
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (index == 0) theme.cardSurface else Color.Transparent)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-          Text(
-            text = "0${index + 1}",
-            style = MaterialTheme.typography.titleLarge.copy(
-              fontWeight = FontWeight.Black,
-              fontSize = 26.sp,
-              letterSpacing = (-1).sp
-            ),
-            color = if (index == 0) theme.headline else theme.label
-          )
 
           Box(
-            modifier = Modifier
-              .size(46.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .background(theme.cardSurface)
-          ) {
-            if (!song.thumbnailUrl.isNullOrBlank()) {
-              AsyncImage(
-                model = song.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-              )
-            }
-          }
-
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = song.title,
-              style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-              ),
-              color = theme.headline,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-            Text(
-              text = song.artistsText ?: "Various",
-              style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp
-              ),
-              color = theme.bodyText,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-          }
-        }
-      }
-    }
-
-    Text(
-      text = "Out of everything in your rotation, these five never missed.",
-      style = MaterialTheme.typography.bodyMedium.copy(
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Medium
-      ),
-      color = theme.bodyText
-    )
-  }
-}
-
-// -------------------------------------------------------------
-// SLIDE 5: TOP ARTIST (John Mayer Deep Violet & Cyan Aesthetic)
-// -------------------------------------------------------------
-@Composable
-private fun TopArtistSlideSpotify(
-  data: WrappedData,
-  theme: SpotifySlideTheme
-) {
-  val artist = data.topArtist
-  val artistName = artist?.title ?: "No Artist Found"
-  val timeMinutes = artist?.timeListened?.let { it / 60000L } ?: data.totalMinutes
-
-  Column(
-    modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
-  ) {
-    Column {
-      Text(
-        text = "Top Artist",
-        style = MaterialTheme.typography.titleLarge.copy(
-          fontWeight = FontWeight.Bold,
-          fontSize = 22.sp,
-          letterSpacing = (-0.5).sp
-        ),
-        color = theme.label
-      )
-
-      Spacer(modifier = Modifier.height(6.dp))
-
-      Text(
-        text = artistName,
-        style = MaterialTheme.typography.displaySmall.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 50.sp,
-          lineHeight = 52.sp,
-          letterSpacing = (-2).sp
-        ),
-        color = theme.headline,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
-      )
-    }
-
-    // Hero Offset Portrait (John Mayer style)
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 8.dp),
-      contentAlignment = Alignment.Center
-    ) {
-      Box(
-        modifier = Modifier
-          .size(240.dp)
-          .clip(RoundedCornerShape(14.dp))
-          .background(theme.cardSurface)
-          .shadow(16.dp, RoundedCornerShape(14.dp))
-      ) {
-        if (!artist?.thumbnailUrl.isNullOrBlank()) {
-          AsyncImage(
-            model = artist.thumbnailUrl,
-            contentDescription = artistName,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-          )
-        } else {
-          Box(
-            modifier = Modifier.fillMaxSize().background(theme.cardSurface),
-            contentAlignment = Alignment.Center
+            modifier =
+              Modifier.align(Alignment.BottomEnd)
+                .padding(10.dp)
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.65f)),
+            contentAlignment = Alignment.Center,
           ) {
             Icon(
-              painter = painterResource(R.drawable.person),
+              painter = painterResource(if (isPlaybackPlaying) R.drawable.pause else R.drawable.play),
               contentDescription = null,
-              tint = theme.headline,
-              modifier = Modifier.size(64.dp)
+              tint = Color.White,
+              modifier = Modifier.size(20.dp),
             )
           }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+          text = song?.title ?: "No Top Song",
+          style =
+            MaterialTheme.typography.headlineSmall.copy(
+              fontWeight = FontWeight.Black,
+              fontSize = 23.sp,
+            ),
+          color = Color.White,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+          text = song.artistsText,
+          style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+          color = Color.White.copy(alpha = 0.78f),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
+            Text(
+              text = "$playCount plays • $songMinutes mins",
+              style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+              color = HoloGold,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+          }
+          AnimatedEqualizerBars(color = MintAccent, height = 16.dp, isPlaying = isPlaybackPlaying)
+        }
       }
     }
-
-    // Exact Spotify Reference Text
-    Text(
-      text = "You spent $timeMinutes minutes with your favorite artist $artistName, and the pleasure is all theirs.",
-      style = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Medium,
-        lineHeight = 26.sp
-      ),
-      color = theme.bodyText
-    )
   }
 }
 
 // -------------------------------------------------------------
-// SLIDE 6: TOP 5 ARTISTS (Kehlani Sunset Tangerine Aesthetic)
+// SLIDE 4: TOP 5 SONGS (2026 Dark Glass Ranked Stack)
 // -------------------------------------------------------------
 @Composable
-private fun Top5ArtistsSlideSpotify(
-  data: WrappedData,
-  theme: SpotifySlideTheme
-) {
+private fun Top5SongsSlide2026(data: WrappedData) {
   Column(
     modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
+    verticalArrangement = Arrangement.Center,
   ) {
-    Column {
-      Text(
-        text = "CREATOR CIRCLE",
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 13.sp
-        ),
-        color = theme.label
-      )
+    Text(
+      text = "My Top Songs",
+      style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 21.sp),
+      color = LavenderTitle,
+      modifier = Modifier.align(Alignment.CenterHorizontally),
+    )
 
-      Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(16.dp))
 
-      Text(
-        text = "Your Top Artists",
-        style = MaterialTheme.typography.displaySmall.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 40.sp,
-          lineHeight = 42.sp,
-          letterSpacing = (-1.5).sp
-        ),
-        color = theme.headline
-      )
-    }
-
-    // Top 5 Artists List
-    Column(
-      modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-      data.top5Artists.take(5).forEachIndexed { index, artist ->
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (index == 0) theme.cardSurface else Color.Transparent)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-          Text(
-            text = "0${index + 1}",
-            style = MaterialTheme.typography.titleLarge.copy(
-              fontWeight = FontWeight.Black,
-              fontSize = 26.sp,
-              letterSpacing = (-1).sp
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      data.top5Songs.take(5).forEachIndexed { index, song ->
+        val stat = data.top5SongsStats.getOrNull(index)
+        val count = stat?.songCountListened ?: 0
+        val isFirst = index == 0
+        Surface(
+          shape = RoundedCornerShape(18.dp),
+          color =
+            if (isFirst) HoloViolet.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.08f),
+          border =
+            BorderStroke(
+              1.dp,
+              if (isFirst) HoloMint.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.12f),
             ),
-            color = if (index == 0) theme.headline else theme.label
-          )
-
-          Box(
-            modifier = Modifier
-              .size(46.dp)
-              .clip(CircleShape)
-              .background(theme.cardSurface)
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
           ) {
-            if (!artist.thumbnailUrl.isNullOrBlank()) {
-              AsyncImage(
-                model = artist.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+            Text(
+              text = "0${index + 1}",
+              style =
+                MaterialTheme.typography.titleMedium.copy(
+                  fontWeight = FontWeight.Black,
+                  fontSize = 18.sp,
+                ),
+              color = if (isFirst) MintAccent else Color.White.copy(alpha = 0.6f),
+              modifier = Modifier.width(34.dp),
+            )
+
+            AsyncImage(
+              model = song.thumbnailUrl,
+              contentDescription = song.title,
+              contentScale = ContentScale.Crop,
+              modifier =
+                Modifier.size(48.dp)
+                  .clip(RoundedCornerShape(10.dp))
+                  .background(Color.White.copy(alpha = 0.1f)),
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = song.title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = "${song.artistsText} • $count plays",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.72f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
           }
+        }
+      }
+    }
+  }
+}
 
-          Column(modifier = Modifier.weight(1f)) {
+// -------------------------------------------------------------
+// SLIDE 5: MY TOP ARTIST (Image 1 — Tilted Holographic Ticket Pass)
+// -------------------------------------------------------------
+@Composable
+private fun TopArtistTicketSlide2026(data: WrappedData) {
+  val artist = data.topArtist
+  val artistName = (artist?.title ?: "Various Artists").uppercase()
+  val artistMs = artist?.timeListened?.toLong() ?: 0L
+  val timeMinutes = if (artistMs > 0L) artistMs / 60000L else data.totalMinutes
+  val sharePct =
+    if (data.totalPlayTimeMs > 0L && artistMs > 0L) {
+      ((artistMs.toFloat() / data.totalPlayTimeMs.toFloat()) * 100f).coerceIn(1f, 100f).toInt()
+    } else {
+      100
+    }
+  val formattedMinutes = NumberFormat.getNumberInstance(Locale.US).format(timeMinutes)
+  val cardShape =
+    RoundedCornerShape(topStart = 96.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+
+  Column(
+    modifier = Modifier.fillMaxSize(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    Text(
+      text = "My Top Artist",
+      style =
+        MaterialTheme.typography.titleLarge.copy(
+          fontWeight = FontWeight.Bold,
+          fontSize = 21.sp,
+          letterSpacing = (-0.3).sp,
+        ),
+      color = LavenderTitle,
+    )
+
+    Spacer(modifier = Modifier.height(22.dp))
+
+    // Tilted Holographic Collector Pass (Image 1 layout)
+    Box(
+      modifier =
+        Modifier.fillMaxWidth(0.90f)
+          .height(415.dp)
+          .graphicsLayer { rotationZ = -2.2f }
+          .shadow(28.dp, cardShape)
+          .clip(cardShape)
+          .background(
+            Brush.linearGradient(
+              colorStops =
+                arrayOf(
+                  0.0f to HoloGold,
+                  0.26f to HoloMint,
+                  0.58f to HoloViolet,
+                  0.85f to HoloDeepViolet,
+                  1.0f to HoloMint,
+                ),
+              start = Offset(0f, 0f),
+              end = Offset(900f, 1100f),
+            ),
+          )
+          .border(1.dp, Color.White.copy(alpha = 0.25f), cardShape),
+    ) {
+      Row(modifier = Modifier.fillMaxSize()) {
+        // Main Left Content Area
+        Column(
+          modifier =
+            Modifier.weight(1f)
+              .fillMaxHeight()
+              .padding(start = 22.dp, end = 14.dp, top = 26.dp, bottom = 22.dp),
+          verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+          // Circular Artist Portrait
+          Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+          ) {
+            Box(
+              modifier =
+                Modifier.size(164.dp)
+                  .clip(CircleShape)
+                  .background(Color.Black.copy(alpha = 0.25f))
+                  .border(2.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+              contentAlignment = Alignment.Center,
+            ) {
+              if (!artist?.thumbnailUrl.isNullOrBlank()) {
+                AsyncImage(
+                  model = artist.thumbnailUrl,
+                  contentDescription = artistName,
+                  contentScale = ContentScale.Crop,
+                  modifier = Modifier.fillMaxSize().clip(CircleShape),
+                )
+              } else {
+                Icon(
+                  painter = painterResource(R.drawable.person),
+                  contentDescription = null,
+                  tint = Color.White,
+                  modifier = Modifier.size(64.dp),
+                )
+              }
+            }
+          }
+
+          // Artist Name + Divider + 2 Stat Columns
+          Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-              text = artist.title,
-              style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-              ),
-              color = theme.headline,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
+              text = artistName,
+              style =
+                MaterialTheme.typography.headlineLarge.copy(
+                  fontWeight = FontWeight.Black,
+                  fontSize = 32.sp,
+                  lineHeight = 34.sp,
+                  letterSpacing = (-1).sp,
+                ),
+              color = Color.White,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+              modifier =
+                Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.55f)),
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+              Column {
+                Text(
+                  text = "TIME SHARE",
+                  style =
+                    MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 9.sp,
+                      letterSpacing = 0.7.sp,
+                    ),
+                  color = Color.White.copy(alpha = 0.8f),
+                )
+                Text(
+                  text = "$sharePct%",
+                  style =
+                    MaterialTheme.typography.titleLarge.copy(
+                      fontWeight = FontWeight.Black,
+                      fontSize = 22.sp,
+                    ),
+                  color = Color.White,
+                )
+              }
+
+              Column {
+                Text(
+                  text = "MINUTES PLAYED",
+                  style =
+                    MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 9.sp,
+                      letterSpacing = 0.7.sp,
+                    ),
+                  color = Color.White.copy(alpha = 0.8f),
+                )
+                Text(
+                  text = formattedMinutes,
+                  style =
+                    MaterialTheme.typography.titleLarge.copy(
+                      fontWeight = FontWeight.Black,
+                      fontSize = 22.sp,
+                    ),
+                  color = Color.White,
+                )
+              }
+            }
+          }
+        }
+
+        // Right Vertical Ticket Stub Strip (matching Image 1)
+        Box(
+          modifier =
+            Modifier.width(56.dp)
+              .fillMaxHeight()
+              .background(Color.White.copy(alpha = 0.16f))
+              .padding(vertical = 18.dp),
+        ) {
+          Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+              Box(
+                modifier = Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF0E0E14)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Image(
+                  painter = painterResource(R.drawable.ic_launcher_nobg),
+                  contentDescription = null,
+                  colorFilter = ColorFilter.tint(Color.White),
+                  modifier = Modifier.size(14.dp),
+                )
+              }
+              Spacer(modifier = Modifier.height(6.dp))
+              Text(
+                text = "${data.yearLabel.uppercase()}\nWRAPPED",
+                style =
+                  MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Black,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                  ),
+                color = Color(0xFF0E0E14),
+                textAlign = TextAlign.Center,
+              )
+            }
+
             Text(
-              text = "${artist.songCount} songs in rotation",
-              style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp
-              ),
-              color = theme.bodyText
+              text = "1ST TOP\nARTIST",
+              style =
+                MaterialTheme.typography.labelSmall.copy(
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 8.sp,
+                  lineHeight = 10.sp,
+                  letterSpacing = 0.6.sp,
+                ),
+              color = Color(0xFF0E0E14).copy(alpha = 0.85f),
+              textAlign = TextAlign.Center,
+            )
+
+            Text(
+              text = "#01",
+              style =
+                MaterialTheme.typography.labelMedium.copy(
+                  fontWeight = FontWeight.Black,
+                  fontSize = 11.sp,
+                ),
+              color = Color(0xFF0E0E14),
             )
           }
         }
       }
     }
-
-    Text(
-      text = "These creators shaped the sound of your year.",
-      style = MaterialTheme.typography.bodyMedium.copy(
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Medium
-      ),
-      color = theme.bodyText
-    )
   }
 }
 
 // -------------------------------------------------------------
-// SLIDE 7: MUSICAL PERSONA (Plum & Acid Lime Aesthetic)
+// SLIDE 6: TOP 5 ARTISTS (Image 2 Stacked Pack of Passes)
 // -------------------------------------------------------------
 @Composable
-private fun MusicalPersonaSlideSpotify(
-  data: WrappedData,
-  theme: SpotifySlideTheme
-) {
-  val vibeExplanation =
-    when (data.dominantVibe) {
-      "Certified Audiophile" -> "Music is your fuel, sanctuary, and frequency. You don't just listen—you live inside the sound."
-      "Musical Nomad" -> "You cross sonic borders effortlessly. Your taste spans worlds, moods, and eras without missing a beat."
-      "Infinite Playlist Curator" -> "Your queue is bottomless. You unearth diamonds before the rest of the world catches on."
-      "Devoted Superfan" -> "When an artist clicks with your soul, you stand by their discography faithfully on repeat."
-      else -> "You move with the rhythm, always listening deeply to whatever moves your spirit."
-    }
-
+private fun Top5ArtistsStackedSlide2026(data: WrappedData) {
   Column(
     modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
+    verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Column {
-      Text(
-        text = "LISTENING PERSONA",
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 13.sp
-        ),
-        color = theme.label
+    Text(
+      text = "My Top 5 Artists",
+      style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 21.sp),
+      color = LavenderTitle,
+    )
+
+    Spacer(modifier = Modifier.height(18.dp))
+
+    val cardGradients =
+      listOf(
+        listOf(HoloGold, HoloViolet),
+        listOf(HoloMint, Color(0xFF2563EB)),
+        listOf(CoralAccent, Color(0xFF7C3AED)),
+        listOf(Color(0xFF38BDF8), Color(0xFF312E81)),
+        listOf(Color(0xFFA3E635), Color(0xFF0F766E)),
       )
 
-      Spacer(modifier = Modifier.height(10.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      data.top5Artists.take(5).forEachIndexed { index, artist ->
+        val mins = (artist.timeListened?.toLong() ?: 0L) / 60000L
+        val grad = cardGradients[index % cardGradients.size]
+        val rot = if (index % 2 == 0) -0.8f else 0.8f
 
+        Surface(
+          shape = RoundedCornerShape(topStart = 28.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
+          color = Color(0xFF151420),
+          border = BorderStroke(1.dp, grad.first().copy(alpha = 0.45f)),
+          modifier = Modifier.fillMaxWidth().graphicsLayer { rotationZ = rot },
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().height(68.dp),
+          ) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Box(
+              modifier =
+                Modifier.size(46.dp)
+                  .clip(CircleShape)
+                  .border(1.5.dp, Brush.linearGradient(grad), CircleShape),
+              contentAlignment = Alignment.Center,
+            ) {
+              if (!artist.thumbnailUrl.isNullOrBlank()) {
+                AsyncImage(
+                  model = artist.thumbnailUrl,
+                  contentDescription = artist.title,
+                  contentScale = ContentScale.Crop,
+                  modifier = Modifier.fillMaxSize().clip(CircleShape),
+                )
+              } else {
+                Icon(
+                  painter = painterResource(R.drawable.person),
+                  contentDescription = null,
+                  tint = Color.White,
+                  modifier = Modifier.size(22.dp),
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = artist.title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = "$mins mins listened",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.72f),
+              )
+            }
+
+            // Right accent stub
+            Box(
+              modifier =
+                Modifier.width(46.dp)
+                  .fillMaxHeight()
+                  .background(Brush.verticalGradient(grad)),
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(
+                text = "#0${index + 1}",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                color = ObsidianBase,
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// SLIDE 7: MY SOUND STATUS (Image 1 Left Card Style)
+// -------------------------------------------------------------
+@Composable
+private fun SoundStatusSlide2026(data: WrappedData) {
+  val totalPlays = data.top5SongsStats.sumOf { it.songCountListened ?: 0 }.coerceAtLeast(1)
+  val repeatPct =
+    ((data.topSongStats?.songCountListened ?: 0).toFloat() / totalPlays.toFloat() * 100f)
+      .coerceIn(12f, 92f)
+      .toInt()
+
+  Column(
+    modifier = Modifier.fillMaxSize().padding(vertical = 12.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.SpaceBetween,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Text(
-        text = data.dominantVibe.uppercase(),
-        style = MaterialTheme.typography.displaySmall.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 44.sp,
-          lineHeight = 46.sp,
-          letterSpacing = (-1.5).sp
-        ),
-        color = theme.headline
+        text = "My Sound Status",
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium, fontSize = 18.sp),
+        color = LavenderTitle,
+      )
+      Spacer(modifier = Modifier.height(6.dp))
+      Text(
+        text = data.dominantVibe,
+        style =
+          MaterialTheme.typography.headlineLarge.copy(
+            fontWeight = FontWeight.Black,
+            fontSize = 32.sp,
+            lineHeight = 36.sp,
+            letterSpacing = (-0.8).sp,
+          ),
+        color = LavenderTitle,
+        textAlign = TextAlign.Center,
       )
     }
 
-    // Persona Trait Tags & Radar
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpotifyTraitTag("✦ Genre Defier", theme)
-        SpotifyTraitTag("✦ Deep Cuts", theme)
-        SpotifyTraitTag("✦ High Replay", theme)
-      }
+    // Glossy Iridescent 3D-shaded Heart Padlock Emblem
+    Box(
+      modifier = Modifier.size(210.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Canvas(modifier = Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
 
-      Text(
-        text = vibeExplanation,
-        style = MaterialTheme.typography.bodyLarge.copy(
-          fontSize = 18.sp,
-          fontWeight = FontWeight.Medium,
-          lineHeight = 26.sp
-        ),
-        color = theme.bodyText
-      )
+        // Shackle
+        drawArc(
+          brush =
+            Brush.linearGradient(
+              colors = listOf(Color(0xFF93C5FD), Color(0xFF1E293B), Color(0xFFF472B6)),
+            ),
+          startAngle = 180f,
+          sweepAngle = 180f,
+          useCenter = false,
+          topLeft = Offset(w * 0.30f, h * 0.08f),
+          size = Size(w * 0.40f, h * 0.42f),
+          style = Stroke(width = 24f, cap = StrokeCap.Round),
+        )
 
-      // Sonic Fingerprint Bars
-      Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        SpotifyRadarMeter("Exploration", 0.98f, theme)
-        SpotifyRadarMeter("Diversity", 0.92f, theme)
-        SpotifyRadarMeter("Loyalty", 0.85f, theme)
+        // Heart Body Path
+        val heart =
+          Path().apply {
+            val topY = h * 0.40f
+            moveTo(w * 0.50f, h * 0.88f)
+            cubicTo(w * 0.12f, h * 0.66f, w * 0.10f, h * 0.34f, w * 0.32f, topY - h * 0.06f)
+            cubicTo(w * 0.42f, topY - h * 0.12f, w * 0.48f, topY - h * 0.02f, w * 0.50f, topY + h * 0.04f)
+            cubicTo(w * 0.52f, topY - h * 0.02f, w * 0.58f, topY - h * 0.12f, w * 0.68f, topY - h * 0.06f)
+            cubicTo(w * 0.90f, h * 0.34f, w * 0.88f, h * 0.66f, w * 0.50f, h * 0.88f)
+            close()
+          }
+
+        drawPath(
+          path = heart,
+          brush =
+            Brush.linearGradient(
+              colors = listOf(Color(0xFFFB7185), Color(0xFF1E1B4B), Color(0xFF38BDF8)),
+              start = Offset(0f, h * 0.3f),
+              end = Offset(w, h * 0.9f),
+            ),
+        )
+        drawPath(
+          path = heart,
+          brush =
+            Brush.radialGradient(
+              colors = listOf(Color.White.copy(alpha = 0.25f), Color.Transparent),
+              center = Offset(w * 0.68f, h * 0.48f),
+              radius = w * 0.35f,
+            ),
+        )
+
+        // Keyhole
+        drawCircle(
+          color = Color(0xFF0A0A12),
+          radius = 16f,
+          center = Offset(w * 0.50f, h * 0.54f),
+        )
+        drawRoundRect(
+          color = Color(0xFF0A0A12),
+          topLeft = Offset(w * 0.50f - 8f, h * 0.54f),
+          size = Size(16f, 34f),
+        )
       }
     }
 
     Text(
-      text = "Your listening fingerprint was completely unique.",
-      style = MaterialTheme.typography.bodySmall.copy(
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium
-      ),
-      color = theme.bodyText
+      text =
+        "You explored ${data.uniqueArtistsCount} artists across ${data.uniqueSongsCount} tracks, with $repeatPct% of your top-5 plays locked onto your #1 obsession.",
+      style =
+        MaterialTheme.typography.bodyLarge.copy(
+          fontSize = 15.sp,
+          lineHeight = 22.sp,
+          fontWeight = FontWeight.Medium,
+        ),
+      color = Color.White.copy(alpha = 0.86f),
+      textAlign = TextAlign.Center,
+      modifier = Modifier.padding(horizontal = 12.dp),
     )
   }
 }
 
 // -------------------------------------------------------------
-// SLIDE 8: THE COMPLETE RECAP (9:16 Spotify Wrapped Poster)
+// SLIDE 8: SHAREABLE 2026 RECAP & SOCIAL EXPORT
 // -------------------------------------------------------------
 @Composable
-private fun RecapSlideSpotify(
+private fun RecapSlide2026(
   data: WrappedData,
-  theme: SpotifySlideTheme,
   selectedPosterTheme: WrappedPosterTheme,
   onSelectPosterTheme: (WrappedPosterTheme) -> Unit,
   isSaving: Boolean,
   isSaved: Boolean,
   onSavePlaylist: () -> Unit,
   onShare: () -> Unit,
-  onReplay: () -> Unit
+  onReplay: () -> Unit,
 ) {
   Column(
-    modifier = Modifier.fillMaxSize(),
-    verticalArrangement = Arrangement.SpaceBetween
+    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.SpaceBetween,
   ) {
-    // Top Content Block (Authentic Spotify Poster, Full Bleed, Zero Bento Boxes)
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .weight(1f),
-      verticalArrangement = Arrangement.SpaceBetween
+    // 2026 Collector Recap Card
+    Surface(
+      shape = RoundedCornerShape(26.dp),
+      color = selectedPosterTheme.composeBg,
+      border = BorderStroke(1.dp, selectedPosterTheme.composeAccent.copy(alpha = 0.45f)),
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      // 1. Editorial Section Headline
-      Column {
-        Text(
-          text = "YOUR YEAR IN SOUND",
-          style = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp,
-            fontSize = 11.sp
-          ),
-          color = theme.label
-        )
-        Text(
-          text = "My Top Songs & Artists",
-          style = MaterialTheme.typography.headlineMedium.copy(
-            fontWeight = FontWeight.Black,
-            fontSize = 26.sp,
-            lineHeight = 28.sp,
-            letterSpacing = (-1).sp
-          ),
-          color = theme.headline
-        )
-      }
-
-      // 2. Dual Hero Highlights Row (Top Track & Top Artist - Clean Editorial Presentation)
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        // Top Track
+      Column(modifier = Modifier.padding(18.dp)) {
         Row(
-          modifier = Modifier.weight(1f),
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-          Box(
-            modifier = Modifier
-              .size(50.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .background(Color.White.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-          ) {
-            if (!data.topSong?.thumbnailUrl.isNullOrBlank()) {
-              AsyncImage(
-                model = data.topSong.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-              )
-            } else {
-              Icon(
-                painter = painterResource(R.drawable.music_note),
-                contentDescription = null,
-                tint = theme.headline,
-                modifier = Modifier.size(24.dp)
-              )
-            }
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+              painter = painterResource(R.drawable.ic_launcher_nobg),
+              contentDescription = null,
+              colorFilter = ColorFilter.tint(selectedPosterTheme.composeHeadline),
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = "VIBENTRA",
+              style =
+                MaterialTheme.typography.labelLarge.copy(
+                  fontWeight = FontWeight.Black,
+                  letterSpacing = 1.sp,
+                ),
+              color = selectedPosterTheme.composeHeadline,
+            )
           }
+
+          Text(
+            text = "${data.yearLabel.uppercase()} WRAPPED",
+            style =
+              MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.sp,
+              ),
+            color = selectedPosterTheme.composeAccent,
+          )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              "TOP TRACK",
-              style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 8.5.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp
-              ),
-              color = theme.label
+              text = "TOP ARTISTS",
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+              color = selectedPosterTheme.composeAccent,
             )
-            Text(
-              data.topSong?.title ?: "Various",
-              style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Black,
-                fontSize = 13.5.sp
-              ),
-              color = theme.headline,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-            Text(
-              data.topSong?.artistsText ?: "",
-              style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-              color = theme.bodyText,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-          }
-        }
-
-        // Top Artist
-        Row(
-          modifier = Modifier.weight(1f),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          Box(
-            modifier = Modifier
-              .size(50.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .background(Color.White.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-          ) {
-            if (!data.topArtist?.thumbnailUrl.isNullOrBlank()) {
-              AsyncImage(
-                model = data.topArtist.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-              )
-            } else {
-              Icon(
-                painter = painterResource(R.drawable.person),
-                contentDescription = null,
-                tint = theme.headline,
-                modifier = Modifier.size(24.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+            data.top5Artists.take(5).forEachIndexed { idx, artist ->
+              Text(
+                text = "${idx + 1}. ${artist.title}",
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = selectedPosterTheme.composeHeadline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
           }
+
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              "TOP ARTIST",
-              style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 8.5.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp
-              ),
-              color = theme.label
+              text = "TOP SONGS",
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+              color = selectedPosterTheme.composeAccent,
             )
-            Text(
-              data.topArtist?.title ?: "Various",
-              style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Black,
-                fontSize = 13.5.sp
-              ),
-              color = theme.headline,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-            Text(
-              "#1 In Rotation",
-              style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-              color = theme.bodyText,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-          }
-        }
-      }
-
-      HorizontalDivider(color = Color.White.copy(alpha = 0.15f), thickness = 1.dp)
-
-      // 3. Two-Column Countdown: MY TOP SONGS (Left) & MY TOP ARTISTS (Right)
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        // Left Column: Top 5 Songs
-        Column(
-          modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-          Text(
-            "MY TOP SONGS",
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontSize = 10.sp,
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.2.sp
-            ),
-            color = theme.label
-          )
-          data.top5Songs.take(5).forEachIndexed { index, song ->
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
+            Spacer(modifier = Modifier.height(6.dp))
+            data.top5Songs.take(5).forEachIndexed { idx, song ->
               Text(
-                "0${index + 1}",
-                style = MaterialTheme.typography.labelSmall.copy(
-                  fontSize = 12.sp,
-                  fontWeight = FontWeight.Black
-                ),
-                color = if (index == 0) theme.label else Color.White.copy(alpha = 0.6f)
+                text = "${idx + 1}. ${song.title}",
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = selectedPosterTheme.composeHeadline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  song.title,
-                  style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp
-                  ),
-                  color = theme.headline,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                  song.artistsText ?: "",
-                  style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                  color = theme.bodyText,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-              }
             }
           }
         }
 
-        // Right Column: Top 5 Artists
-        Column(
-          modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(6.dp)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          Text(
-            "MY TOP ARTISTS",
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontSize = 10.sp,
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.2.sp
-            ),
-            color = theme.label
-          )
-          data.top5Artists.take(5).forEachIndexed { index, artist ->
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Text(
-                "0${index + 1}",
-                style = MaterialTheme.typography.labelSmall.copy(
-                  fontSize = 12.sp,
-                  fontWeight = FontWeight.Black
-                ),
-                color = if (index == 0) theme.label else Color.White.copy(alpha = 0.6f)
-              )
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  artist.title,
-                  style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp
-                  ),
-                  color = theme.headline,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                  if (index == 0) "Top Rotation Artist" else "Featured Creator",
-                  style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                  color = theme.bodyText,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-              }
-            }
-          }
-        }
-      }
-
-      HorizontalDivider(color = Color.White.copy(alpha = 0.15f), thickness = 1.dp)
-
-      // 4. Typographic Stats Dual Section (Minutes & Sonic Persona)
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Column {
-          Text(
-            "TOTAL MINUTES",
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontSize = 9.sp,
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.2.sp
-            ),
-            color = theme.label
-          )
-          Text(
-            "${data.totalMinutes}",
-            style = MaterialTheme.typography.headlineMedium.copy(
-              fontWeight = FontWeight.Black,
-              fontSize = 32.sp,
-              letterSpacing = (-1).sp
-            ),
-            color = theme.headline
-          )
-          Text(
-            "${(data.totalMinutes / 60f).let { String.format(java.util.Locale.US, "%.1f", it) }} hours of soundtrack",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-            color = theme.bodyText
-          )
-        }
-
-        Column(horizontalAlignment = Alignment.End) {
-          Text(
-            "SONIC PERSONA",
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontSize = 9.sp,
-              fontWeight = FontWeight.Black,
-              letterSpacing = 1.2.sp
-            ),
-            color = theme.label
-          )
-          Text(
-            data.dominantVibe.uppercase(),
-            style = MaterialTheme.typography.titleMedium.copy(
-              fontWeight = FontWeight.Black,
-              fontSize = 16.sp
-            ),
-            color = theme.headline
-          )
-          Text(
-            "${data.uniqueSongsCount} tracks • ${data.uniqueArtistsCount} artists",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-            color = theme.bodyText
-          )
+          SpotifyPosterStat("${data.totalMinutes}", "MINUTES", selectedPosterTheme.composeAccent)
+          SpotifyPosterStat("${data.uniqueSongsCount}", "TRACKS", selectedPosterTheme.composeAccent)
+          SpotifyPosterStat("${data.uniqueArtistsCount}", "ARTISTS", selectedPosterTheme.composeAccent)
         }
       }
     }
 
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(14.dp))
 
-    // Bottom Controls & Colorway Picker (Just like Spotify Wrapped)
-    Column(
-      modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(6.dp)
+    // Theme Swatches for Social Media Export
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      // Colorway Swatches
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Text(
-          "POSTER THEME",
-          style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.Black,
-            fontSize = 7.5.sp,
-            letterSpacing = 1.sp
-          ),
-          color = Color.White.copy(alpha = 0.5f),
-          modifier = Modifier.padding(end = 6.dp)
-        )
-        WrappedPosterTheme.entries.forEach { pTheme ->
-          val isSelected = pTheme == selectedPosterTheme
-          Box(
-            modifier = Modifier
-              .padding(horizontal = 3.dp)
-              .size(22.dp)
+      WrappedPosterTheme.entries.forEach { pTheme ->
+        val selected = pTheme == selectedPosterTheme
+        Box(
+          modifier =
+            Modifier.size(if (selected) 34.dp else 28.dp)
               .clip(CircleShape)
               .background(pTheme.composeBg)
-              .then(
-                if (isSelected) Modifier.border(2.dp, Color.White, CircleShape)
-                else Modifier.border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+              .border(
+                width = if (selected) 2.5.dp else 1.dp,
+                color = if (selected) Color.White else Color.White.copy(alpha = 0.35f),
+                shape = CircleShape,
               )
               .clickable { onSelectPosterTheme(pTheme) },
-            contentAlignment = Alignment.Center
-          ) {
-            Box(
-              modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(pTheme.composeAccent)
-            )
-          }
-        }
+        )
       }
+    }
 
-      // Share Your Story Button
+    Spacer(modifier = Modifier.height(14.dp))
+
+    // Primary Social Share CTA + Save Playlist + Replay
+    Column(
+      modifier = Modifier.fillMaxWidth(),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
       Button(
         onClick = onShare,
-        shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.buttonColors(
-          containerColor = theme.label,
-          contentColor = Color.Black
-        ),
-        modifier = Modifier.fillMaxWidth().height(44.dp)
+        shape = CircleShape,
+        colors =
+          ButtonDefaults.buttonColors(
+            containerColor = MintAccent,
+            contentColor = ObsidianBase,
+          ),
+        modifier = Modifier.fillMaxWidth().height(50.dp),
       ) {
         Icon(
           painter = painterResource(R.drawable.share),
           contentDescription = null,
-          modifier = Modifier.size(15.dp),
-          tint = Color.Black
+          modifier = Modifier.size(18.dp),
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
-          "Share Your Story",
+          text = "Share to Social Media",
           style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
-          color = Color.Black
         )
       }
 
-      // Save Wrapped Playlist Button
       OutlinedButton(
         onClick = onSavePlaylist,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-        modifier = Modifier.fillMaxWidth().height(42.dp)
+        enabled = !isSaving && !isSaved,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth().height(46.dp),
       ) {
-        Icon(
-          painter = painterResource(if (isSaved) R.drawable.check else R.drawable.playlist_add),
-          contentDescription = null,
-          modifier = Modifier.size(15.dp),
-          tint = if (isSaved) theme.label else Color.White
-        )
-        Spacer(modifier = Modifier.width(6.dp))
         Text(
-          if (isSaving) "Saving Playlist…"
-          else if (isSaved) "Saved to Library"
-          else "Save Wrapped Playlist",
+          text =
+            when {
+              isSaved -> "Saved to Library ✓"
+              isSaving -> "Saving Playlist…"
+              else -> "Save '${data.yearLabel} Vibe Wrap' Playlist"
+            },
+          color = Color.White,
           style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-          color = Color.White
         )
       }
 
-      // Replay Button
-      TextButton(
-        onClick = onReplay,
-        modifier = Modifier.fillMaxWidth().height(28.dp),
-        contentPadding = PaddingValues(0.dp)
-      ) {
-        Icon(
-          painter = painterResource(R.drawable.replay),
-          contentDescription = null,
-          tint = Color.White.copy(alpha = 0.7f),
-          modifier = Modifier.size(13.dp)
-        )
-        Spacer(modifier = Modifier.width(5.dp))
+      TextButton(onClick = onReplay, modifier = Modifier.align(Alignment.CenterHorizontally)) {
         Text(
-          "Replay Experience",
-          color = Color.White.copy(alpha = 0.7f),
-          style = MaterialTheme.typography.labelMedium
+          text = "Replay Story",
+          color = LavenderTitle,
+          style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
         )
       }
-    }
-  }
-}
-
-// -------------------------------------------------------------
-// REUSABLE POSTER COMPONENTS
-// -------------------------------------------------------------
-@Composable
-private fun SpotifyStatPill(text: String, theme: SpotifySlideTheme) {
-  Box(
-    modifier = Modifier
-      .clip(RoundedCornerShape(12.dp))
-      .background(theme.headline.copy(alpha = 0.12f))
-      .padding(horizontal = 10.dp, vertical = 6.dp)
-  ) {
-    Text(
-      text = text,
-      style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-      color = theme.headline
-    )
-  }
-}
-
-@Composable
-private fun SpotifyTraitTag(text: String, theme: SpotifySlideTheme) {
-  Box(
-    modifier = Modifier
-      .clip(RoundedCornerShape(12.dp))
-      .background(theme.headline.copy(alpha = 0.15f))
-      .padding(horizontal = 10.dp, vertical = 6.dp)
-  ) {
-    Text(
-      text = text,
-      style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-      color = theme.headline
-    )
-  }
-}
-
-@Composable
-private fun SpotifyRadarMeter(name: String, ratio: Float, theme: SpotifySlideTheme) {
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-      Text(
-        text = name,
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-        color = theme.headline
-      )
-      Text(
-        text = "${(ratio * 100).toInt()}%",
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-        color = theme.headline
-      )
-    }
-    Spacer(modifier = Modifier.height(4.dp))
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(8.dp)
-        .clip(RoundedCornerShape(4.dp))
-        .background(theme.headline.copy(alpha = 0.15f))
-    ) {
-      Box(
-        modifier = Modifier
-          .fillMaxHeight()
-          .fillMaxWidth(ratio)
-          .clip(RoundedCornerShape(4.dp))
-          .background(theme.headline)
-      )
     }
   }
 }
@@ -1966,12 +1824,17 @@ private fun SpotifyPosterStat(value: String, label: String, accentColor: Color) 
     Text(
       text = value,
       style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black, fontSize = 18.sp),
-      color = Color.White
+      color = Color.White,
     )
     Text(
       text = label,
-      style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
-      color = accentColor
+      style =
+        MaterialTheme.typography.labelSmall.copy(
+          fontSize = 9.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 0.5.sp,
+        ),
+      color = accentColor,
     )
   }
 }
@@ -1980,18 +1843,42 @@ private fun SpotifyPosterStat(value: String, label: String, accentColor: Color) 
 private fun AnimatedEqualizerBars(
   color: Color,
   height: Dp = 16.dp,
-  isPlaying: Boolean = true
+  isPlaying: Boolean = true,
 ) {
   val infiniteTransition = rememberInfiniteTransition(label = "EQBars")
-  val bar1 by infiniteTransition.animateFloat(0.3f, 1.0f, infiniteRepeatable(tween(450, easing = LinearEasing), RepeatMode.Reverse), label = "b1")
-  val bar2 by infiniteTransition.animateFloat(0.6f, 0.2f, infiniteRepeatable(tween(380, easing = LinearEasing), RepeatMode.Reverse), label = "b2")
-  val bar3 by infiniteTransition.animateFloat(0.2f, 0.9f, infiniteRepeatable(tween(520, easing = LinearEasing), RepeatMode.Reverse), label = "b3")
-  val bar4 by infiniteTransition.animateFloat(0.8f, 0.4f, infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse), label = "b4")
+  val bar1 by
+    infiniteTransition.animateFloat(
+      0.3f,
+      1.0f,
+      infiniteRepeatable(tween(450, easing = LinearEasing), RepeatMode.Reverse),
+      label = "b1",
+    )
+  val bar2 by
+    infiniteTransition.animateFloat(
+      0.6f,
+      0.2f,
+      infiniteRepeatable(tween(380, easing = LinearEasing), RepeatMode.Reverse),
+      label = "b2",
+    )
+  val bar3 by
+    infiniteTransition.animateFloat(
+      0.2f,
+      0.9f,
+      infiniteRepeatable(tween(520, easing = LinearEasing), RepeatMode.Reverse),
+      label = "b3",
+    )
+  val bar4 by
+    infiniteTransition.animateFloat(
+      0.8f,
+      0.4f,
+      infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse),
+      label = "b4",
+    )
 
   Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalAlignment = Alignment.Bottom,
-    modifier = Modifier.height(height)
+    modifier = Modifier.height(height),
   ) {
     listOf(bar1, bar2, bar3, bar4).forEach { scale ->
       val actualScale = if (isPlaying) scale else 0.25f
@@ -2000,7 +1887,7 @@ private fun AnimatedEqualizerBars(
           Modifier.width(3.dp)
             .fillMaxHeight(actualScale)
             .clip(RoundedCornerShape(1.5.dp))
-            .background(color)
+            .background(color),
       )
     }
   }
@@ -2010,57 +1897,53 @@ private fun AnimatedEqualizerBars(
 private fun InsufficientDataView(
   state: WrappedUiState.InsufficientData,
   onTryAllTime: () -> Unit,
-  onBack: () -> Unit
+  onBack: () -> Unit,
 ) {
   Box(
     modifier =
-      Modifier.fillMaxSize()
-        .background(Color(0xFF0A0A0E))
-        .systemBarsPadding()
-        .padding(24.dp),
-    contentAlignment = Alignment.Center
+      Modifier.fillMaxSize().background(ObsidianBase).systemBarsPadding().padding(24.dp),
+    contentAlignment = Alignment.Center,
   ) {
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center
+      verticalArrangement = Arrangement.Center,
     ) {
       Image(
         painter = painterResource(R.drawable.ic_launcher_nobg),
-        contentDescription = "Echo Music",
-        colorFilter = ColorFilter.tint(Color(0xFF00F5D4)),
-        modifier = Modifier.size(64.dp)
+        contentDescription = "Vibentra",
+        colorFilter = ColorFilter.tint(MintAccent),
+        modifier = Modifier.size(64.dp),
       )
 
       Spacer(modifier = Modifier.height(24.dp))
 
       Text(
         text = "MORE MUSIC NEEDED",
-        style = MaterialTheme.typography.titleMedium.copy(
-          fontWeight = FontWeight.Black,
-          letterSpacing = 2.sp,
-          fontSize = 14.sp
-        ),
-        color = Color(0xFF00F5D4)
+        style =
+          MaterialTheme.typography.titleMedium.copy(
+            fontWeight = FontWeight.Black,
+            letterSpacing = 2.sp,
+            fontSize = 14.sp,
+          ),
+        color = MintAccent,
       )
 
       Spacer(modifier = Modifier.height(10.dp))
 
       Text(
         text = "Keep Listening",
-        style = MaterialTheme.typography.headlineLarge.copy(
-          fontWeight = FontWeight.Black,
-          fontSize = 32.sp
-        ),
-        color = Color.White
+        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black, fontSize = 32.sp),
+        color = Color.White,
       )
 
       Spacer(modifier = Modifier.height(12.dp))
 
       Text(
-        text = "You've played ${state.songsPlayed} songs so far. Listen to at least ${state.minSongsRequired} tracks to unlock your personalized Echo Wrapped story.",
+        text =
+          "You've played ${state.songsPlayed} songs so far. Listen to at least ${state.minSongsRequired} tracks to unlock your personalized Vibe Wrap story.",
         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
         color = Color.White.copy(alpha = 0.7f),
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
       )
 
       Spacer(modifier = Modifier.height(28.dp))
@@ -2068,19 +1951,23 @@ private fun InsufficientDataView(
       Button(
         onClick = onTryAllTime,
         shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.buttonColors(
-          containerColor = Color(0xFF00F5D4),
-          contentColor = Color(0xFF0A0A0E)
-        ),
-        modifier = Modifier.fillMaxWidth().height(48.dp)
+        colors = ButtonDefaults.buttonColors(containerColor = MintAccent, contentColor = ObsidianBase),
+        modifier = Modifier.fillMaxWidth().height(48.dp),
       ) {
-        Text("View All-Time Stats", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black))
+        Text(
+          "View All-Time Stats",
+          style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+        )
       }
 
       Spacer(modifier = Modifier.height(12.dp))
 
       TextButton(onClick = onBack) {
-        Text("Go Back", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+        Text(
+          "Go Back",
+          color = Color.White.copy(alpha = 0.7f),
+          style = MaterialTheme.typography.labelMedium,
+        )
       }
     }
   }

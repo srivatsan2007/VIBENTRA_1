@@ -935,6 +935,20 @@ fun HomeScreen(
           )
         }
 
+        val isDeveloperBirthday =
+          java.time.LocalDate.now().let {
+            it.month == java.time.Month.DECEMBER && it.dayOfMonth == 10
+          }
+
+        if (selectedChip == null && isDeveloperBirthday) {
+          item(key = "developer_birthday_banner") {
+            com.music.echo.ui.screens.wrapped.DeveloperBirthdayBannerCard(
+              onClick = { navController.navigate("developer_birthday") },
+              modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+            )
+          }
+        }
+
         if (selectedChip == null && !isWrappedDismissed) {
           item(key = "echo_wrapped_banner") {
             com.music.echo.ui.screens.wrapped.WrappedBannerCard(

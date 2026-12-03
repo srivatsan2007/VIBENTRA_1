@@ -54,15 +54,15 @@ enum class WrappedPosterTheme(
     secondaryInt = 0xFFD8B4FE.toInt()
   ),
   OBSIDIAN_GREEN(
-    displayName = "Spotify Obsidian",
-    composeBg = Color(0xFF121212),
-    composeAccent = Color(0xFF1DB954),
+    displayName = "Vibentra Obsidian",
+    composeBg = Color(0xFF0E0E15),
+    composeAccent = Color(0xFF9EE6B8),
     composeHeadline = Color(0xFFFFFFFF),
-    composeSecondary = Color(0xFFA7A7A7),
-    bgInt = 0xFF121212.toInt(),
+    composeSecondary = Color(0xFFB4A7FF),
+    bgInt = 0xFF0E0E15.toInt(),
     headlineInt = 0xFFFFFFFF.toInt(),
-    accentInt = 0xFF1DB954.toInt(),
-    secondaryInt = 0xFFA7A7A7.toInt()
+    accentInt = 0xFF9EE6B8.toInt(),
+    secondaryInt = 0xFFB4A7FF.toInt()
   ),
   FIRE_RED(
     displayName = "Crimson Gold",
@@ -208,7 +208,7 @@ object WrappedShareHelper {
       letterSpacing = -0.04f
       typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
-    canvas.drawText("Echo Music", marginX + 70f, 156f, wordmarkPaint)
+    canvas.drawText("Vibentra", marginX + 70f, 156f, wordmarkPaint)
 
     val yearPaint = Paint().apply {
       isAntiAlias = true
@@ -485,7 +485,7 @@ object WrappedShareHelper {
     }
     canvas.drawText("${data.uniqueSongsCount} SONGS PLAYED", marginX, trioY, statTrioPaint)
     canvas.drawText("${data.uniqueArtistsCount} ARTISTS DISCOVERED", marginX + 330f, trioY, statTrioPaint)
-    canvas.drawText("ECHO MUSIC", marginX + 710f, trioY, statTrioAccentPaint)
+    canvas.drawText("VIBENTRA", marginX + 730f, trioY, statTrioAccentPaint)
 
     // 8. Watermark Footer
     val footerPaint = Paint().apply {
@@ -497,7 +497,7 @@ object WrappedShareHelper {
       typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     canvas.drawText(
-      "CRAFTED WITH ECHO MUSIC • ${data.yearLabel} REPLAY • echomusic.app/wrapped",
+      "CRAFTED WITH VIBENTRA • ${data.yearLabel} WRAPPED • vibentra.app/wrapped",
       width / 2f,
       1750f,
       footerPaint
@@ -509,11 +509,11 @@ object WrappedShareHelper {
         ComposeToImage.saveBitmapAsFile(
           context = context,
           bitmap = bitmap,
-          fileName = "Echo_Wrapped_${data.yearLabel}_${System.currentTimeMillis()}"
+          fileName = "Vibentra_Wrapped_${data.yearLabel}_${System.currentTimeMillis()}"
         )
       } catch (_: Exception) {
         val cachePath = java.io.File(context.cacheDir, "images").apply { mkdirs() }
-        val imageFile = java.io.File(cachePath, "Echo_Wrapped_${System.currentTimeMillis()}.png")
+        val imageFile = java.io.File(cachePath, "Vibentra_Wrapped_${System.currentTimeMillis()}.png")
         java.io.FileOutputStream(imageFile).use { out ->
           bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
@@ -525,11 +525,310 @@ object WrappedShareHelper {
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(
           Intent.EXTRA_TEXT,
-          "Here is my ${data.yearLabel} Wrapped on Echo Music! 🎵\nTop Song: ${data.topSong?.title ?: "Various"}\nTop Artist: ${data.topArtist?.title ?: "Various"}\nPersona: ${data.dominantVibe}"
+          "Here is my ${data.yearLabel} Vibe Wrap on Vibentra! 🎵\nTop Song: ${data.topSong?.title ?: "Various"}\nTop Artist: ${data.topArtist?.title ?: "Various"}\nSound Status: ${data.dominantVibe}"
         )
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
-      val chooser = Intent.createChooser(intent, "Share Echo Wrapped").apply {
+      val chooser = Intent.createChooser(intent, "Share Vibe Wrap").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      context.startActivity(chooser)
+    } catch (e: Exception) {
+      e.printStackTrace()
+    }
+  }
+
+  suspend fun shareBirthdayCard(
+    context: Context,
+    senderName: String,
+    songThumbnailUrl: String? = null,
+  ) = withContext(Dispatchers.IO) {
+    val width = 1080
+    val height = 1920
+    val bitmap = createBitmap(width, height)
+    val canvas = Canvas(bitmap)
+
+    // 1. Deep Obsidian Base + Radial Violet/Gold Aura
+    canvas.drawRect(
+      0f,
+      0f,
+      width.toFloat(),
+      height.toFloat(),
+      Paint().apply {
+        isAntiAlias = true
+        color = 0xFF0B0B12.toInt()
+      },
+    )
+    canvas.drawCircle(
+      width * 0.5f,
+      height * 0.18f,
+      width * 0.85f,
+      Paint().apply {
+        isAntiAlias = true
+        shader = android.graphics.RadialGradient(
+          width * 0.5f,
+          height * 0.18f,
+          width * 0.85f,
+          intArrayOf(0x665A4AE3, 0x000B0B12),
+          null,
+          Shader.TileMode.CLAMP,
+        )
+      },
+    )
+    canvas.drawCircle(
+      width * 0.5f,
+      height * 0.82f,
+      width * 0.8f,
+      Paint().apply {
+        isAntiAlias = true
+        shader = android.graphics.RadialGradient(
+          width * 0.5f,
+          height * 0.82f,
+          width * 0.8f,
+          intArrayOf(0x44F4D078, 0x000B0B12),
+          null,
+          Shader.TileMode.CLAMP,
+        )
+      },
+    )
+
+    // 2. Top Header
+    val headerPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xFFB8ACFF.toInt()
+      textSize = 38f
+      textAlign = Paint.Align.CENTER
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText("Founder's Birthday Celebration", width / 2f, 180f, headerPaint)
+
+    // 3. Tilted Holographic Birthday Card (2026 Vibe Wrap style)
+    canvas.save()
+    canvas.rotate(-2.2f, width / 2f, 820f)
+    val cardRect = RectF(110f, 280f, width - 110f, 1320f)
+    val cardPath = android.graphics.Path().apply {
+      val radii = floatArrayOf(
+        180f, 180f,
+        44f, 44f,
+        44f, 44f,
+        44f, 44f,
+      )
+      addRoundRect(cardRect, radii, android.graphics.Path.Direction.CW)
+    }
+    val cardPaint = Paint().apply {
+      isAntiAlias = true
+      shader = android.graphics.LinearGradient(
+        cardRect.left,
+        cardRect.top,
+        cardRect.right,
+        cardRect.bottom,
+        intArrayOf(0xFFF4D078.toInt(), 0xFF9EEFD0.toInt(), 0xFF5A4AE3.toInt(), 0xFF4232B8.toInt()),
+        floatArrayOf(0f, 0.28f, 0.65f, 1f),
+        Shader.TileMode.CLAMP,
+      )
+    }
+    canvas.drawPath(cardPath, cardPaint)
+
+    // Right Ticket Stub Strip
+    canvas.save()
+    canvas.clipPath(cardPath)
+    val stubLeft = cardRect.right - 120f
+    canvas.drawRect(
+      stubLeft,
+      cardRect.top,
+      cardRect.right,
+      cardRect.bottom,
+      Paint().apply {
+        isAntiAlias = true
+        color = 0x28FFFFFF
+      },
+    )
+    val stubTextPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xFF0E0E14.toInt()
+      textSize = 22f
+      textAlign = Paint.Align.CENTER
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText("BIRTHDAY", stubLeft + 60f, cardRect.top + 120f, stubTextPaint)
+    canvas.drawText("EDITION", stubLeft + 60f, cardRect.top + 150f, stubTextPaint)
+    canvas.drawText("VIBENTRA", stubLeft + 60f, cardRect.centerY(), stubTextPaint)
+    canvas.drawText("#01", stubLeft + 60f, cardRect.bottom - 70f, stubTextPaint)
+
+    // Circular Emblem / Song Artwork inside Card
+    var artBitmap: Bitmap? = null
+    if (!songThumbnailUrl.isNullOrBlank()) {
+      try {
+        val req = ImageRequest.Builder(context)
+          .data(songThumbnailUrl)
+          .size(400, 400)
+          .allowHardware(false)
+          .build()
+        val result = context.imageLoader.execute(req)
+        if (result is SuccessResult) {
+          artBitmap = result.image.toBitmap()
+        }
+      } catch (_: Exception) {}
+    }
+
+    val centerX = (cardRect.left + stubLeft) / 2f
+    val circleCenterY = cardRect.top + 320f
+    val circleRadius = 155f
+    if (artBitmap != null) {
+      val artRect = RectF(
+        centerX - circleRadius,
+        circleCenterY - circleRadius,
+        centerX + circleRadius,
+        circleCenterY + circleRadius,
+      )
+      drawRoundedBitmap(canvas, artBitmap, artRect, circleRadius)
+    } else {
+      canvas.drawCircle(
+        centerX,
+        circleCenterY,
+        circleRadius,
+        Paint().apply {
+          isAntiAlias = true
+          color = 0x33000000
+        },
+      )
+      try {
+        val logoDrawable = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_launcher_nobg)
+        if (logoDrawable != null) {
+          val logoSize = 180
+          val l = (centerX - logoSize / 2f).toInt()
+          val t = (circleCenterY - logoSize / 2f).toInt()
+          logoDrawable.setBounds(l, t, l + logoSize, t + logoSize)
+          logoDrawable.setTint(0xFFFFFFFF.toInt())
+          logoDrawable.draw(canvas)
+        }
+      } catch (_: Exception) {}
+    }
+    canvas.drawCircle(
+      centerX,
+      circleCenterY,
+      circleRadius,
+      Paint().apply {
+        isAntiAlias = true
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+        color = 0xAAFFFFFF.toInt()
+      },
+    )
+
+    // Card Text: HAPPY BIRTHDAY / SRIVATSAN R
+    val cardLeft = cardRect.left + 54f
+    val cardTextMaxW = stubLeft - cardLeft - 32f
+    val bdayLabelPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xDDFFFFFF.toInt()
+      textSize = 28f
+      letterSpacing = 0.14f
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText("HAPPY BIRTHDAY", cardLeft, cardRect.bottom - 350f, bdayLabelPaint)
+
+    val devNamePaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xFFFFFFFF.toInt()
+      textSize = 72f
+      letterSpacing = -0.02f
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText(devNamePaint.truncate("SRIVATSAN R", cardTextMaxW), cardLeft, cardRect.bottom - 260f, devNamePaint)
+
+    canvas.drawLine(
+      cardLeft,
+      cardRect.bottom - 220f,
+      stubLeft - 42f,
+      cardRect.bottom - 220f,
+      Paint().apply {
+        isAntiAlias = true
+        strokeWidth = 2.5f
+        color = 0x88FFFFFF.toInt()
+      },
+    )
+
+    val subLabelPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xCCFFFFFF.toInt()
+      textSize = 20f
+      letterSpacing = 0.08f
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    val subValPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xFFFFFFFF.toInt()
+      textSize = 30f
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText("CREATOR OF", cardLeft, cardRect.bottom - 165f, subLabelPaint)
+    canvas.drawText("VIBENTRA", cardLeft, cardRect.bottom - 125f, subValPaint)
+
+    canvas.drawText("ANTHEM", cardLeft + 270f, cardRect.bottom - 165f, subLabelPaint)
+    canvas.drawText("Sahana", cardLeft + 270f, cardRect.bottom - 125f, subValPaint)
+
+    canvas.restore() // clip
+    canvas.restore() // rotate
+
+    // 4. Below the Wrap Card: "Wishes from <User Name>"
+    val cleanSender = senderName.trim().ifEmpty { "a Vibentra Listener" }
+    val wishesPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xFF9EEFD0.toInt()
+      textSize = 48f
+      textAlign = Paint.Align.CENTER
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText("Wishes from $cleanSender", width / 2f, 1520f, wishesPaint)
+
+    val wishSubPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0xCCFFFFFF.toInt()
+      textSize = 26f
+      textAlign = Paint.Align.CENTER
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+    }
+    canvas.drawText("Celebrating another year of music & code", width / 2f, 1580f, wishSubPaint)
+
+    // 5. Footer
+    val footerPaint = Paint().apply {
+      isAntiAlias = true
+      color = 0x99B8ACFF.toInt()
+      textSize = 24f
+      textAlign = Paint.Align.CENTER
+      letterSpacing = 0.14f
+      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    canvas.drawText("VIBENTRA • HAPPY BIRTHDAY SRIVATSAN R", width / 2f, 1780f, footerPaint)
+
+    // Save & Share Intent
+    try {
+      val uri = try {
+        ComposeToImage.saveBitmapAsFile(
+          context = context,
+          bitmap = bitmap,
+          fileName = "Vibentra_Birthday_Srivatsan_${System.currentTimeMillis()}",
+        )
+      } catch (_: Exception) {
+        val cachePath = java.io.File(context.cacheDir, "images").apply { mkdirs() }
+        val imageFile = java.io.File(cachePath, "Vibentra_Birthday_${System.currentTimeMillis()}.png")
+        java.io.FileOutputStream(imageFile).use { out ->
+          bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", imageFile)
+      }
+
+      val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/png"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(
+          Intent.EXTRA_TEXT,
+          "Happy Birthday SRIVATSAN R! 🎉🎂\nWishes from $cleanSender — celebrating Vibentra's creator with \"Sahana\" by Arra Aria, Khayal & Siri Xander! 🎵",
+        )
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      val chooser = Intent.createChooser(intent, "Share Birthday Card").apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
       context.startActivity(chooser)

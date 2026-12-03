@@ -116,6 +116,10 @@ fun NavGraphBuilder.navigationBuilder(
 
   composable("wrapped") { com.music.echo.ui.screens.wrapped.WrappedScreen(navController) }
 
+  composable("developer_birthday") {
+    com.music.echo.ui.screens.wrapped.DeveloperBirthdayScreen(navController)
+  }
+
   composable("mood_and_genres") { MoodAndGenresScreen(navController, scrollBehavior) }
 
   composable("account") { AccountScreen(navController, scrollBehavior) }
