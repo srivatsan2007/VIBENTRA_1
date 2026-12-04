@@ -134,9 +134,9 @@ android {
       val debugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
       if (keystoreFile.exists()) {
         storeFile = keystoreFile
-        storePassword = System.getenv("STORE_PASSWORD") ?: "vibentra"
-        keyAlias = System.getenv("KEY_ALIAS") ?: "vibe.ntra.sr1va.music"
-        keyPassword = System.getenv("KEY_PASSWORD") ?: "vibentra"
+        storePassword = System.getenv("STORE_PASSWORD")?.ifEmpty { null } ?: "vibentra"
+        keyAlias = System.getenv("KEY_ALIAS")?.ifEmpty { null } ?: "vibe.ntra.sr1va.music"
+        keyPassword = System.getenv("KEY_PASSWORD")?.ifEmpty { null } ?: "vibentra"
       } else if (localKeystore.exists() && !System.getenv("STORE_PASSWORD").isNullOrEmpty()) {
         storeFile = localKeystore
         storePassword = System.getenv("STORE_PASSWORD")
