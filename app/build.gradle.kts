@@ -131,6 +131,7 @@ android {
     create("release") {
       val keystoreFile = rootProject.file("keystore.jks")
       val localKeystore = file("keystore/release.keystore")
+      val persistentKeystore = file("persistent-debug.keystore")
       val debugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
       if (keystoreFile.exists()) {
         storeFile = keystoreFile
@@ -142,6 +143,11 @@ android {
         storePassword = System.getenv("STORE_PASSWORD")
         keyAlias = System.getenv("KEY_ALIAS")
         keyPassword = System.getenv("KEY_PASSWORD")
+      } else if (persistentKeystore.exists()) {
+        storeFile = persistentKeystore
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
       } else if (debugKeystore.exists()) {
         storeFile = debugKeystore
         storePassword = "android"
