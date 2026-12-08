@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -95,6 +97,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.echomusic"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -138,7 +141,7 @@
                 <data android:host="listen" />
             </intent-filter>
 
-            <!-- Vibentra Share Links -->
+            <!-- Echo Music Share Links -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
@@ -384,6 +387,7 @@
             </intent-filter>
         </activity-alias>
 
+
         <activity-alias
             android:name=".MainActivityCraft"
             android:enabled="false"
@@ -413,12 +417,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityVr"
+            android:name=".MainActivityNeonGlass"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/vibentra_vr"
+            android:icon="@mipmap/ic_launcher_neon_glass"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/vibentra_vr_round"
+            android:roundIcon="@mipmap/ic_launcher_neon_glass_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -427,26 +431,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityGold"
+            android:name=".MainActivityMillie"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/vibentra_gold"
+            android:icon="@mipmap/ic_launcher_millie"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/vibentra_gold_round"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".MainActivitySoundOfIndia"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/vibentra_sound_of_india"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/vibentra_sound_of_india_round"
+            android:roundIcon="@mipmap/ic_launcher_millie_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -475,6 +465,18 @@
             android:enabled="true"
             android:exported="false" />
 
+        <!-- Disable default WorkManagerInitializer for on-demand initialization in App.kt -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
             android:exported="false"
@@ -489,6 +491,7 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
+                <action android:name="com.vivo.musicwidgetmix.support.service" />
             </intent-filter>
         </service>
 
@@ -523,7 +526,7 @@
             android:exported="false" />
 
         <receiver
-            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:name=".playback.EchoMediaButtonReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
@@ -785,6 +788,7 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
     </application>
 
 </manifest>

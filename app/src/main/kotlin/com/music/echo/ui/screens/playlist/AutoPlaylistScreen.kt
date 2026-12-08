@@ -86,9 +86,9 @@ import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.HideExplicitKey
-import echo.music.iad1tya.constants.DownloadedSongSortTypeKey
 import echo.music.iad1tya.constants.DownloadedSongSortDescendingKey
+import echo.music.iad1tya.constants.DownloadedSongSortTypeKey
+import echo.music.iad1tya.constants.HideExplicitKey
 import echo.music.iad1tya.constants.SongSortDescendingKey
 import echo.music.iad1tya.constants.SongSortType
 import echo.music.iad1tya.constants.SongSortTypeKey
@@ -96,6 +96,7 @@ import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.MediaMetadata
+import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.ExoDownloadService
 import echo.music.iad1tya.playback.PlayerConnection
 import echo.music.iad1tya.playback.queues.ListQueue
@@ -128,6 +129,7 @@ fun AutoPlaylistScreen(
   viewModel: AutoPlaylistViewModel = hiltViewModel(),
 ) {
   val context = LocalContext.current
+  val downloadUtil = LocalDownloadUtil.current
   val menuState = LocalMenuState.current
   val haptic = LocalHapticFeedback.current
   val focusManager = LocalFocusManager.current
@@ -178,8 +180,8 @@ fun AutoPlaylistScreen(
       saver =
         listSaver<MutableList<String>, String>(
           save = { it.toList() },
-          restore = { it.toMutableStateList() }
-        )
+          restore = { it.toMutableStateList() },
+        ),
     ) {
       mutableStateListOf()
     }
@@ -202,12 +204,12 @@ fun AutoPlaylistScreen(
       if (playlistId == "downloaded") DownloadedSongSortTypeKey else SongSortTypeKey,
       SongSortType.CREATE_DATE,
     )
-  val (sortDescending, onSortDescendingChange) = rememberPreference(
-    if (playlistId == "downloaded") DownloadedSongSortDescendingKey else SongSortDescendingKey,
-    true,
-  )
+  val (sortDescending, onSortDescendingChange) =
+    rememberPreference(
+      if (playlistId == "downloaded") DownloadedSongSortDescendingKey else SongSortDescendingKey,
+      true,
+    )
 
-  val downloadUtil = LocalDownloadUtil.current
   var downloadState by remember { mutableIntStateOf(Download.STATE_STOPPED) }
 
   LaunchedEffect(Unit) {
@@ -228,22 +230,12 @@ fun AutoPlaylistScreen(
       clear()
       songs?.let { addAll(it) }
     }
-    if (songs?.isEmpty() == true) return@LaunchedEffect
+    if (songs.isNullOrEmpty()) {
+      downloadState = Download.STATE_STOPPED
+      return@LaunchedEffect
+    }
     downloadUtil.downloads.collect { downloads ->
-      downloadState =
-        if (songs?.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED } == true) {
-          Download.STATE_COMPLETED
-        } else if (
-          songs?.all {
-            downloads[it.song.id]?.state == Download.STATE_QUEUED ||
-              downloads[it.song.id]?.state == Download.STATE_DOWNLOADING ||
-              downloads[it.song.id]?.state == Download.STATE_COMPLETED
-          } == true
-        ) {
-          Download.STATE_DOWNLOADING
-        } else {
-          Download.STATE_STOPPED
-        }
+      downloadState = DownloadUtil.computeDownloadState(songs?.map { it.song.id }, downloads)
     }
   }
 
@@ -317,11 +309,11 @@ fun AutoPlaylistScreen(
             Modifier.pullToRefresh(
               state = pullRefreshState,
               isRefreshing = isRefreshing,
-              onRefresh = viewModel::refresh
+              onRefresh = viewModel::refresh,
             )
           } else {
             Modifier
-          }
+          },
         ),
   ) {
     LazyColumn(
@@ -347,7 +339,7 @@ fun AutoPlaylistScreen(
                 onShowRemoveDownloadDialog = { showRemoveDownloadDialog = true },
                 menuState = menuState,
                 playerConnection = playerConnection,
-                modifier = Modifier.animateItem()
+                modifier = Modifier.animateItem(),
               )
             }
           }
@@ -431,7 +423,8 @@ fun AutoPlaylistScreen(
                           ListQueue(
                             title = playlist,
                             items = playSongs.map { it.toMediaItem() },
-                            startIndex = playSongs.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
+                            startIndex =
+                              playSongs.indexOfFirst { it.id == song.id }.coerceAtLeast(0),
                           ),
                         )
                       }
@@ -444,7 +437,7 @@ fun AutoPlaylistScreen(
                       }
                     },
                   )
-                  .animateItem()
+                  .animateItem(),
             )
           }
         }
@@ -455,11 +448,11 @@ fun AutoPlaylistScreen(
     DraggableScrollbar(
       modifier =
         Modifier.padding(
-            LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
+            LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues(),
           )
           .align(Alignment.CenterEnd),
       scrollState = state,
-      headerItems = 2
+      headerItems = 2,
     )
 
     if (canRefresh) {
@@ -478,7 +471,7 @@ fun AutoPlaylistScreen(
           inSelectMode -> {
             Text(
               text = pluralStringResource(R.plurals.n_song, selection.size, selection.size),
-              style = MaterialTheme.typography.titleLarge
+              style = MaterialTheme.typography.titleLarge,
             )
           }
           isSearching -> {
@@ -488,7 +481,7 @@ fun AutoPlaylistScreen(
               placeholder = {
                 Text(
                   text = stringResource(R.string.search),
-                  style = MaterialTheme.typography.titleLarge
+                  style = MaterialTheme.typography.titleLarge,
                 )
               },
               singleLine = true,
@@ -502,7 +495,7 @@ fun AutoPlaylistScreen(
                   unfocusedIndicatorColor = Color.Transparent,
                   disabledIndicatorColor = Color.Transparent,
                 ),
-              modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+              modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             )
           }
           else -> {
@@ -531,12 +524,12 @@ fun AutoPlaylistScreen(
             if (!isSearching && !inSelectMode) {
               navController.backToMain()
             }
-          }
+          },
         ) {
           Icon(
             painter =
               painterResource(if (inSelectMode) R.drawable.close else R.drawable.arrow_back),
-            contentDescription = null
+            contentDescription = null,
           )
         }
       },
@@ -551,7 +544,7 @@ fun AutoPlaylistScreen(
                 selection.clear()
                 selection.addAll(filteredSongs.map { it.id })
               }
-            }
+            },
           )
           IconButton(
             enabled = selection.isNotEmpty(),
@@ -576,11 +569,11 @@ fun AutoPlaylistScreen(
       colors =
         if (!isSearching && !inSelectMode) {
           androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent
+            containerColor = Color.Transparent,
           )
         } else {
           androidx.compose.material3.TopAppBarDefaults.topAppBarColors()
-        }
+        },
     )
   }
 }
@@ -594,9 +587,10 @@ private fun AutoPlaylistHeader(
   onShowRemoveDownloadDialog: () -> Unit,
   menuState: echo.music.iad1tya.ui.component.MenuState,
   playerConnection: PlayerConnection?,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
+  val downloadUtil = LocalDownloadUtil.current
 
   val density = androidx.compose.ui.platform.LocalDensity.current
   val systemBarsTopPadding =
@@ -609,19 +603,19 @@ private fun AutoPlaylistHeader(
     if (songs.isNotEmpty()) {
       echo.music.iad1tya.ui.component.OnlineBlur(
         thumbnailUrl = songs.getOrNull(0)?.thumbnailUrl ?: "",
-        modifier = Modifier.matchParentSize().offset { IntOffset(0, headerOffset) }
+        modifier = Modifier.matchParentSize().offset { IntOffset(0, headerOffset) },
       )
     }
 
     Column(
       modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-      horizontalAlignment = Alignment.CenterHorizontally
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Spacer(Modifier.height(50.dp))
 
       Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
       ) {
         AsyncImage(
           model = songs[0].thumbnailUrl,
@@ -629,10 +623,10 @@ private fun AutoPlaylistHeader(
           modifier =
             Modifier.then(
                 if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
-                else Modifier.fillMaxWidth().aspectRatio(1f)
+                else Modifier.fillMaxWidth().aspectRatio(1f),
               )
               .clip(RoundedCornerShape(8.dp)),
-          contentScale = androidx.compose.ui.layout.ContentScale.Crop
+          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         )
       }
 
@@ -640,7 +634,7 @@ private fun AutoPlaylistHeader(
 
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = 32.dp)
+        modifier = Modifier.padding(horizontal = 32.dp),
       ) {
         Text(
           text = name,
@@ -648,7 +642,7 @@ private fun AutoPlaylistHeader(
           fontWeight = FontWeight.Bold,
           color = MaterialTheme.colorScheme.onSurface,
           maxLines = 2,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
       }
 
@@ -657,7 +651,7 @@ private fun AutoPlaylistHeader(
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         androidx.compose.material3.Button(
           onClick = {
@@ -672,27 +666,27 @@ private fun AutoPlaylistHeader(
           colors =
             androidx.compose.material3.ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
-              contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+              contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
           contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
-          modifier = Modifier.weight(1f)
+          modifier = Modifier.weight(1f),
         ) {
           Row(
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
           ) {
             Icon(
               painter = painterResource(R.drawable.shuffle),
               contentDescription = null,
               modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(8.dp))
             Text(
               text = stringResource(R.string.shuffle),
               style = MaterialTheme.typography.labelLarge,
               maxLines = 1,
-              overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+              overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
           }
         }
@@ -710,20 +704,20 @@ private fun AutoPlaylistHeader(
           colors =
             androidx.compose.material3.ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary
+              contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
           contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
-          modifier = Modifier.weight(1f)
+          modifier = Modifier.weight(1f),
         ) {
           Row(
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
           ) {
             Icon(
               painter = painterResource(R.drawable.play),
               contentDescription = null,
               modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onPrimary
+              tint = MaterialTheme.colorScheme.onPrimary,
             )
             Spacer(Modifier.width(8.dp))
             Text(text = stringResource(R.string.play), style = MaterialTheme.typography.labelLarge)
@@ -737,49 +731,51 @@ private fun AutoPlaylistHeader(
                 downloadState = downloadState,
                 onQueue = { playerConnection?.addToQueue(songs.map { it.toMediaItem() }) },
                 onDownload = {
-                  when (downloadState) {
-                    Download.STATE_COMPLETED -> onShowRemoveDownloadDialog()
-                    Download.STATE_DOWNLOADING -> {
-                      songs.forEach { song ->
-                        DownloadService.sendRemoveDownload(
-                          context,
-                          ExoDownloadService::class.java,
-                          song.song.id,
-                          false,
-                        )
-                      }
+                  val downloads = downloadUtil.downloads.value
+                  val missingSongs = songs.filter { song ->
+                    !DownloadUtil.hasDownload(song.song.id, downloads)
+                  }
+                  if (missingSongs.isNotEmpty()) {
+                    missingSongs.forEach { song ->
+                      val downloadRequest =
+                        DownloadRequest.Builder(song.song.id, song.song.id.toUri())
+                          .setCustomCacheKey(song.song.id)
+                          .setData(song.song.title.toByteArray())
+                          .build()
+                      DownloadService.sendAddDownload(
+                        context,
+                        ExoDownloadService::class.java,
+                        downloadRequest,
+                        false,
+                      )
                     }
-                    else -> {
-                      songs.forEach { song ->
-                        val downloadRequest =
-                          DownloadRequest.Builder(song.song.id, song.song.id.toUri())
-                            .setCustomCacheKey(song.song.id)
-                            .setData(song.song.title.toByteArray())
-                            .build()
-                        DownloadService.sendAddDownload(
-                          context,
-                          ExoDownloadService::class.java,
-                          downloadRequest,
-                          false,
-                        )
-                      }
+                  } else if (downloadState == Download.STATE_COMPLETED) {
+                    onShowRemoveDownloadDialog()
+                  } else {
+                    songs.forEach { song ->
+                      DownloadService.sendRemoveDownload(
+                        context,
+                        ExoDownloadService::class.java,
+                        song.song.id,
+                        false,
+                      )
                     }
                   }
                 },
-                onDismiss = { menuState.dismiss() }
+                onDismiss = { menuState.dismiss() },
               )
             }
           },
           shape = androidx.compose.foundation.shape.CircleShape,
           color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.size(48.dp)
+          modifier = Modifier.size(48.dp),
         ) {
           Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
               painter = painterResource(R.drawable.more_vert),
               contentDescription = null,
               modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }
@@ -797,7 +793,7 @@ private fun AutoPlaylistHeader(
             }
           },
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
       Spacer(Modifier.height(16.dp))
@@ -817,7 +813,7 @@ private fun AutoPlaylistHeader(
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.Bold,
           color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(bottom = 8.dp)
+          modifier = Modifier.padding(bottom = 8.dp),
         )
 
         ExpandableText(text = staticDescription, runs = null, collapsedMaxLines = 3)
@@ -831,5 +827,5 @@ enum class PlaylistType {
   DOWNLOAD,
   UPLOADED,
   EXPORTED,
-  OTHER
+  OTHER,
 }

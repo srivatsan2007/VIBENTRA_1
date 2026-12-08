@@ -26,12 +26,12 @@ object UpdateNotificationHelper {
         NotificationChannel(
           CHANNEL_ID,
           context.getString(R.string.app_updates_title),
-          NotificationManager.IMPORTANCE_DEFAULT
+          NotificationManager.IMPORTANCE_DEFAULT,
         )
       nm.createNotificationChannel(channel)
     }
 
-    val apkUrl = "https://vibentra-rgaq.vercel.app"
+    val apkUrl = "https://echomusic.fun"
     val intent = Intent(Intent.ACTION_VIEW, apkUrl.toUri())
 
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

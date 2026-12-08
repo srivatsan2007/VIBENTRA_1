@@ -372,6 +372,10 @@
 
     <string name="network_ip_version">Versión de IP de red</string>
     <string name="audio_quality">Calidad de audio</string>
+    <string name="audio_quality_wifi">Calidad de audio con Wi-Fi</string>
+    <string name="audio_quality_wifi_desc">Calidad máxima de streaming con Wi-Fi</string>
+    <string name="audio_quality_cellular">Calidad de audio con datos móviles</string>
+    <string name="audio_quality_cellular_desc">Calidad máxima de streaming con datos móviles o redes de uso medido</string>
     <string name="ip_version_auto">Automática</string>
     <string name="ip_version_ipv4">Forzar IPv4</string>
     <string name="ip_version_ipv6">Forzar IPv6</string>
@@ -461,7 +465,7 @@
     <string name="listen_together_smart_resync">Resincronización de red inteligente</string>
     <string name="listen_together_smart_resync_desc">Sincroniza de nuevo con el anfitrión automáticamente tras un corte de conexión</string>
     <string name="spotify_import_title">Importar desde Spotify</string>
-    <string name="spotify_import_desc">Conecta Spotify, elige tus listas de reproducción y refléjalas en listas locales de Vibentra.</string>
+    <string name="spotify_import_desc">Conecta Spotify, elige tus listas de reproducción y refléjalas en listas locales de Echo Music.</string>
     <string name="spotify_connect">Conectar Spotify</string>
     <string name="spotify_refresh">Actualizar biblioteca de Spotify</string>
     <string name="spotify_select_sources">Seleccionar listas de Spotify</string>
@@ -490,6 +494,14 @@
     <string name="spotify_clear_selection">Limpiar</string>
     <string name="spotify_account">Cuenta de Spotify</string>
     <string name="spotify_waiting_for_login">Esperando inicio de sesión en Spotify</string>
+    <string name="filter_spotify">Spotify</string>
+    <string name="spotify_live_library">Biblioteca de Spotify en directo</string>
+    <string name="spotify_live_desc">Reproduce tus canciones que te gustan y tus listas directamente, sin duplicarlas en tu base de datos local.</string>
+    <string name="spotify_connect_account">Conectar cuenta de Spotify</string>
+    <string name="spotify_view_all_tracks">Ver todas las canciones</string>
+    <string name="spotify_resolving_stream">Obteniendo la transmisión…</string>
+    <string name="spotify_playlists_title">Tus listas de reproducción</string>
+    <string name="spotify_no_playlists_found">No se encontraron listas de Spotify en tu biblioteca.</string>
     <string name="service_uptime">Estado de los servicios</string>
     <string name="service_uptime_desc">Comprueba la disponibilidad de los proveedores de música</string>
     <string name="music_providers">Proveedores de música</string>
@@ -506,7 +518,7 @@
     <string name="recognition_notification_processing">Identificando…</string>
     <string name="recognition_notification_no_match">No se encontraron coincidencias</string>
     <string name="recognition_notification_failed">Error en el reconocimiento</string>
-    <string name="listen_on_echo_music">Escuchar en Vibentra</string>
+    <string name="listen_on_echo_music">Escuchar en Echo Music</string>
     <string name="qs_tile_music_recognizer">Reconocer música</string>
     <string name="listenbrainz_scrobbling">Scrobbling en ListenBrainz</string>
     <string name="listenbrainz_scrobbling_description">Envía automáticamente las pistas que escuchas a ListenBrainz</string>

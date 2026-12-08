@@ -5,16 +5,13 @@
     "Local Taste Engine (Slice 3): Genre awareness with additive scoring bonus (+1.0), YouTube taste signals extraction, cross-screen generation status synchronization, and 'From Taste' quick action",
     "Music Flow: optional full-screen vertical swipe discovery (Home shortcut) that plays personalized songs through the existing player, with like/playlist/share/lyrics actions, Not interested / Less like this feedback, Restore previous queue, offline downloaded-song fallback and settings under Settings → Music Flow",
     "Android Auto: optional autoplay of the restored queue on automotive connect (Settings → Player, default off) and Home browse node with YouTube Home sections, suggested and recent content alongside local library",
-    "Vibe Wrap: Story playback with nine slides, segmented progress bars, tap left/right to navigate, hold to pause, animated aurora backgrounds, vinyl-disc Top Track, Musical Persona slide with archetype and Sonic Radar, complete poster recap",
-    "Podcasts: Browse shows and episodes, save to Library, follow shows, choose episode order, Continue listening, episode progress bars, podcast-specific playback speed, skip buttons, fullscreen video player",
-    "Canvas: Dynamic 5-second YouTube video canvas loop with 1080p/720p quality, edge-to-edge center crop, Apple Music-style blurred artwork backdrop",
-    "Launcher Icons: Neon Glass and Millie Bobby Brown app icons added to icon selector",
-    "Music Flow: Center pause/play button, vertical swipe icon, synchronized lyrics",
-    "Widgets: All 11 widgets redesigned with responsive layout, corrected bounds, squircle artwork, and inline controls",
-    "Settings: High Quality (320kbps) guide link in audio settings, improved extension priority UI"
+    "Library UI: separate the Library overview into swipeable In App Library and Spotify underlined source tabs with separate sort controls, circular horizontal playlist preview, adaptive grid and inline track search for Spotify playlists, and animated refresh sync status messages (#808)",
+    "Player: automatically cache frequently played songs from listening history (2+ completed plays and activity in the last 7 days), with a configurable cap; manual downloads are excluded from the cap",
+    "Home: simpler layout ordered like YouTube Music: filters first with Surprise me, shortcuts, YouTube Music's top sections, then personal ones; lighter section titles and song rows; community playlists off by default and the featured carousel switchable in Content settings",
+    "Settings: new \"Collapse navigation bar while scrolling\" option under Liquid Glass settings (on by default) for the default bottom navigation bar; turn it off to keep that bar expanded while scrolling. The Apple style floating bar keeps its own shrink behavior"
   ],
   "bug_fixes": [
-    "Auth: Fix Google 2FA stalling in WebView login — enable DOM storage, database, third-party cookies, mask WebView signature in User-Agent, permit Google auth domains, replace Runtime.exit() with clean Compose navigation",
+    "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",
     "Stats: fix NullPointerException crash when opening Stats by making SongWithStats thumbnailUrl and play counts safely nullable, removing unsafe forced unwraps, and guarding date sequence boundaries (#646)",
     "Playback: fix custom addon (BitChord) queue repeating the first track audio when advancing, caused by stale trackedMediaItem metadata and loose title-only matching; resolve per-mediaId metadata with strict title+artist+duration match and addon-aware preload",
     "Android Auto: fix Home shelves rendering without artwork and shuffle-led shelves ('Casuale') browsing empty, by falling back to the first item thumbnail and mapping musicShuffleRenderer",
@@ -28,27 +25,16 @@
     "Android Auto: deliver artwork as signed content URIs, cache cluster covers, stabilize Home shelves across reconnects, and fall back to hqdefault when maxresdefault 404s (#677)",
     "Playback: fix downloaded track playback mismatch when filtering explicit/video songs, and recognize completed offline downloads when contentLength is unset (#666, #674)",
     "Playlists: allow removing duplicate songs from a playlist directly from the 'Add to playlist' dialog and fix premature dialog dismissal (#655, #675)",
-    "Player: read player duration on main thread before canvas IO lookup to prevent threading violations",
-    "Canvas: search official music video with title keyword thresholding (>=75%), negative keyword filtering, verified music video scoring (>=80)",
-    "Widgets: fix Echo Classic progress bar, Echo Playlists icon/button overlap and text truncation, replace soundwave header with Echo Music logo in Showcase widget, fix Recognizer widget to 1x1 cell"
+    "Settings: remove stale search results for lyrics options that no longer exist (provider toggles, per-language romanization, glow effect), so searching settings no longer points to missing options (#700)",
+    "Home: show YouTube Music shelves made of list rows (Quick picks) and podcast episode cards, which were dropped",
+    "Home: hide the live 'Listen together' stations in every language, and respect the Show speed dial setting",
+    "Spotify: resolve login failures and session expiration using Vivi Music's mobile user-agent WebView flow, resilient nuance caching with GitHub Gist API fallback, server-time offset fallback, and automatic anonymous token recovery (#854, #884)",
+    "Artist page: the artist's video, or the Apple Music motion art of a top song, plays behind the photo instead of in a small square next to the name, with a chip naming the song; no more stretched YouTube clips, and a lighter fade over the header",
+    "Player: the progress bar shows the right length for each song, instead of a previous song's length after skipping or a shorter catalog length; seeking no longer jumps to the next song",
+    "Playback: pressing a headset/Bluetooth play button while Echo isn't playing no longer makes Android report \"Echo Music isn't responding\"",
+    "Echo Connect: pairing with the desktop app no longer times out when mobile data is on; the phone now announces its Wi-Fi address instead of a cellular, CLAT or VPN one"
   ],
-  "upstream_sync": {
-    "source": "https://github.com/EchoMusicApp/Echo-Music",
-    "synced_version": "1.4.6",
-    "synced_at": "2026-11-10",
-    "commits_applied": [
-      "fix(auth): resolve Google 2FA stalling",
-      "feat(icons): add Neon Glass and Millie Bobby Brown launcher icons",
-      "feat(widgets): redesign all 11 widgets",
-      "feat(podcast): smooth audio-video transitions",
-      "feat(podcast): fullscreen landscape video player",
-      "feat(player): improve canvas video quality and layout",
-      "feat(canvas): search official music video and fix MP4 mime",
-      "fix(player): read player duration on main thread",
-      "feat(player): 5s video canvas loop and equalized controls",
-      "feat(musicflow): center pause button and vertical swipe icon",
-      "feat(settings): 320kbps guide link and extension priority update"
-    ]
-  },
-  "contributors": []
+  "contributors": [
+    "PurveshShinde"
+  ]
 }

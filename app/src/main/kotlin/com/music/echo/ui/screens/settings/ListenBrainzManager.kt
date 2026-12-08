@@ -71,7 +71,7 @@ object ListenBrainzManager {
     artistNames: String,
     releaseName: String,
     durationMs: Long,
-    positionMs: Long
+    positionMs: Long,
   ): Boolean {
     if (token.isBlank()) return false
     if (title.isBlank()) return false
@@ -84,7 +84,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"position_ms\":$positionMs,\"submission_client\":\"Vibentra\",\"submission_client_version\":\"5.2.89\"}}}"
+                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"position_ms\":$positionMs,\"submission_client\":\"Echo Music\",\"submission_client_version\":\"5.2.89\"}}}"
         val listensJson = "[$trackMetadata]"
         val bodyJson = "{\"listen_type\":\"playing_now\",\"payload\":$listensJson}"
         Timber.tag(logTag).d("submitPlayingNow JSON: %s", bodyJson)
@@ -96,7 +96,7 @@ object ListenBrainzManager {
             .post(body)
             .addHeader("Content-Type", "application/json")
             .addHeader("Authorization", "Token $token")
-            .addHeader("User-Agent", "Vibentra/5.2.89")
+            .addHeader("User-Agent", "EchoMusic/5.2.89")
             .build()
 
         httpClient.newCall(request).execute().use { resp ->
@@ -144,7 +144,7 @@ object ListenBrainzManager {
           Timber.tag(logTag)
             .w(
               "listened_at %s looks too small, replacing with current epoch seconds",
-              listenedAtStart
+              listenedAtStart,
             )
           listenedAtStart = System.currentTimeMillis() / 1000L
         }
@@ -153,7 +153,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"Vibentra\",\"submission_client_version\":\"5.2.89\"}}}"
+                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"Echo Music\",\"submission_client_version\":\"5.2.89\"}}}"
         val listensJson = "[$trackMetadataSingle]"
         val bodyJson = "{\"listen_type\":\"single\",\"payload\":$listensJson}"
         Timber.tag(logTag).d("submitFinished JSON: %s", bodyJson)
@@ -165,7 +165,7 @@ object ListenBrainzManager {
             .post(body)
             .addHeader("Content-Type", "application/json")
             .addHeader("Authorization", "Token $token")
-            .addHeader("User-Agent", "Vibentra/5.2.89")
+            .addHeader("User-Agent", "EchoMusic/5.2.89")
             .build()
 
         httpClient.newCall(request).execute().use { resp ->

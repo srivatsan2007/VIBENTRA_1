@@ -42,8 +42,4 @@
     <string name="lossless_applemusic_token_hint">Music User Token (MUT)</string>
     <string name="lossless_applemusic_dev_token_hint">Developer Bearer Token (Optional)</string>
     <string name="lossless_applemusic_login_success">Connected Apple Music account</string>
-
-    <!-- Theme & UI -->
-    <string name="theme_mode_monochrome">Monochrome</string>
-    <string name="theme_mode_monochrome_desc">Pure neutral grayscale with high contrast</string>
 </resources>

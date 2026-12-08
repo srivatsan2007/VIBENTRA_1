@@ -146,6 +146,7 @@ fun LibraryScreen(navController: NavController) {
               LibraryFilter.SONGS to stringResource(R.string.filter_songs),
               LibraryFilter.ALBUMS to stringResource(R.string.filter_albums),
               LibraryFilter.ARTISTS to stringResource(R.string.filter_artists),
+              LibraryFilter.PODCASTS to stringResource(R.string.filter_podcasts),
               LibraryFilter.LOCAL to stringResource(R.string.filter_local),
             ),
           currentValue =
@@ -269,6 +270,8 @@ fun LibraryScreen(navController: NavController) {
             filterContent = filterContent,
           )
         LibraryFilter.SPOTIFY -> Unit
+        LibraryFilter.PODCASTS ->
+          LibraryPodcastsScreen(navController, { filterType = LibraryFilter.LIBRARY })
       }
 
       val bottomPadding = with(density) { currentInsets.getBottom(density).toDp() }
@@ -312,7 +315,7 @@ fun LibraryScreen(navController: NavController) {
                 title = { Text("Create from Taste") },
                 icon = painterResource(R.drawable.tast),
                 tintIcon = false,
-                iconShape = CircleShape,
+                iconShape = androidx.compose.foundation.shape.CircleShape,
                 onClick = {
                   showFabMenu = false
                   showTasteGenerationDialog = true
@@ -419,7 +422,7 @@ fun LibraryScreen(navController: NavController) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         androidx.compose.material3.Surface(
-          shape = RoundedCornerShape(16.dp),
+          shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
           color = MaterialTheme.colorScheme.surfaceContainerHighest,
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -435,7 +438,7 @@ fun LibraryScreen(navController: NavController) {
         }
 
         androidx.compose.material3.Surface(
-          shape = RoundedCornerShape(16.dp),
+          shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
           color = MaterialTheme.colorScheme.surfaceContainerHighest,
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -444,7 +447,7 @@ fun LibraryScreen(navController: NavController) {
               androidx.compose.foundation.Image(
                 painter = painterResource(R.drawable.ai_pfp),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp).clip(CircleShape),
+                modifier = Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape),
               )
             },
             title = { Text(stringResource(R.string.create_playlist_with_ai)) },
@@ -511,6 +514,7 @@ private fun LibrarySourceTabs(
         val totalWidth = maxWidth
         val tabWidth = totalWidth / 2
 
+        // Animated sliding indicator
         Box(
           modifier =
             Modifier.offset(x = tabWidth * clampedFraction)

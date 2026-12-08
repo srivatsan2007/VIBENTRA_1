@@ -18,9 +18,8 @@ enum class AppIconType(val value: Int) {
   SABRINA_CARPENTER_2(15),
   CRAFT(16),
   SADIE(17),
-  VIBENTRA_VR(18),
-  VIBENTRA_GOLD(19),
-  VIBENTRA_SOUND_OF_INDIA(20)
+  NEON_GLASS(18),
+  MILLIE_BOBBY_BROWN(19),
 }
 
 object IconUtils {
@@ -40,106 +39,99 @@ object IconUtils {
     val sabrina2 = ComponentName(context, "echo.music.iad1tya.MainActivitySabrina2")
     val craft = ComponentName(context, "echo.music.iad1tya.MainActivityCraft")
     val sadie = ComponentName(context, "echo.music.iad1tya.MainActivitySadie")
-    val vr = ComponentName(context, "echo.music.iad1tya.MainActivityVr")
-    val gold = ComponentName(context, "echo.music.iad1tya.MainActivityGold")
-    val soundOfIndia = ComponentName(context, "echo.music.iad1tya.MainActivitySoundOfIndia")
+    val neonGlass = ComponentName(context, "echo.music.iad1tya.MainActivityNeonGlass")
+    val millie = ComponentName(context, "echo.music.iad1tya.MainActivityMillie")
 
     pm.setComponentEnabledSetting(
       dynamic,
       if (iconType == AppIconType.DEFAULT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       legacy,
       if (iconType == AppIconType.LEGACY) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       static,
       if (iconType == AppIconType.STATIC) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       cat,
       if (iconType == AppIconType.CAT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       crazyBlue,
       if (iconType == AppIconType.CRAZY_BLUE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       pookie,
       if (iconType == AppIconType.POOKIE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       sky,
       if (iconType == AppIconType.SKY) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       echoCat,
       if (iconType == AppIconType.ECHO_CAT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       billieEilish,
       if (iconType == AppIconType.BILLIE_EILISH) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       sabrina,
       if (iconType == AppIconType.SABRINA_CARPENTER) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       sabrina2,
       if (iconType == AppIconType.SABRINA_CARPENTER_2)
         PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       craft,
       if (iconType == AppIconType.CRAFT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
       sadie,
       if (iconType == AppIconType.SADIE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
-      vr,
-      if (iconType == AppIconType.VIBENTRA_VR) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+      neonGlass,
+      if (iconType == AppIconType.NEON_GLASS) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
-      gold,
-      if (iconType == AppIconType.VIBENTRA_GOLD) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+      millie,
+      if (iconType == AppIconType.MILLIE_BOBBY_BROWN) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      soundOfIndia,
-      if (iconType == AppIconType.VIBENTRA_SOUND_OF_INDIA) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
+      PackageManager.DONT_KILL_APP,
     )
   }
 }

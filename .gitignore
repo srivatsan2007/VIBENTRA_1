@@ -35,14 +35,6 @@ lastfm-empty/build/
 # Logs
 *.log
 
-# Binaries
-bin/
-*/bin/
-*.apk
-*.jks
-*.keystore
-.vscode/
-
 # Reference source repositories (never commit)
 BitChord-main/
 ArchiveTune-main/

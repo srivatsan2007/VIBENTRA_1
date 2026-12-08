@@ -86,7 +86,9 @@ constructor(
         }
 
         // Fetch liked songs count
-        val likedResult = runCatching { Spotify.likedSongs(limit = 1, offset = 0).getOrNull()?.total }
+        val likedResult = runCatching {
+          Spotify.likedSongs(limit = 1, offset = 0).getOrNull()?.total
+        }
         val likedCount = likedResult.getOrNull()
 
         // Fetch user playlists

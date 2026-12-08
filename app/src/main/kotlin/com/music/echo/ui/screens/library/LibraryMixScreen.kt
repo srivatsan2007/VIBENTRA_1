@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -67,6 +69,7 @@ import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.db.entities.Album
 import echo.music.iad1tya.db.entities.Artist
 import echo.music.iad1tya.db.entities.Playlist
+import echo.music.iad1tya.db.entities.PlaylistEntity
 import echo.music.iad1tya.extensions.reversed
 import echo.music.iad1tya.ui.component.AlbumGridItem
 import echo.music.iad1tya.ui.component.AlbumListItem
@@ -85,6 +88,7 @@ import echo.music.iad1tya.viewmodels.LibraryMixViewModel
 import java.text.Collator
 import java.time.LocalDateTime
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -113,6 +117,54 @@ fun LibraryMixScreen(
   val (ytmSync) = rememberPreference(YtmSyncKey, true)
 
   val topSize by viewModel.topValue.collectAsState(initial = 50)
+  val likedPlaylist =
+    Playlist(
+      playlist =
+        PlaylistEntity(id = UUID.randomUUID().toString(), name = stringResource(R.string.liked)),
+      songCount = 0,
+      songThumbnails = emptyList(),
+    )
+
+  val downloadPlaylist =
+    Playlist(
+      playlist =
+        PlaylistEntity(id = UUID.randomUUID().toString(), name = stringResource(R.string.offline)),
+      songCount = 0,
+      songThumbnails = emptyList(),
+    )
+
+  val topPlaylist =
+    Playlist(
+      playlist =
+        PlaylistEntity(
+          id = UUID.randomUUID().toString(),
+          name = stringResource(R.string.my_top) + " $topSize",
+        ),
+      songCount = 0,
+      songThumbnails = emptyList(),
+    )
+
+  val cachePlaylist =
+    Playlist(
+      playlist =
+        PlaylistEntity(
+          id = UUID.randomUUID().toString(),
+          name = stringResource(R.string.cached_playlist),
+        ),
+      songCount = 0,
+      songThumbnails = emptyList(),
+    )
+
+  val uploadedPlaylist =
+    Playlist(
+      playlist =
+        PlaylistEntity(
+          id = UUID.randomUUID().toString(),
+          name = stringResource(R.string.uploaded_playlist),
+        ),
+      songCount = 0,
+      songThumbnails = emptyList(),
+    )
 
   val (showLiked) = rememberPreference(ShowLikedPlaylistKey, true)
   val (showDownloaded) = rememberPreference(ShowDownloadedPlaylistKey, true)
@@ -252,17 +304,17 @@ fun LibraryMixScreen(
             FlowRow(
               maxItemsInEachRow = 2,
               horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
               modifier =
                 Modifier.fillMaxWidth()
-                  .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                  .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 2.dp),
             ) {
               val itemModifier = Modifier.weight(1f)
               if (showLiked) {
                 AutoPlaylistButton(
                   title = stringResource(R.string.liked),
                   icon = R.drawable.favorite,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("auto_playlist/liked") },
                   modifier = itemModifier,
                 )
@@ -271,7 +323,7 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.offline),
                   icon = R.drawable.offline,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("auto_playlist/downloaded") },
                   modifier = itemModifier,
                 )
@@ -280,7 +332,7 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.action_exported),
                   icon = R.drawable.download,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("auto_playlist/exported") },
                   modifier = itemModifier,
                 )
@@ -289,16 +341,17 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.cached_playlist),
                   icon = R.drawable.cached,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("cache_playlist/cached") },
                   modifier = itemModifier,
                 )
               }
+
               if (showTop) {
                 AutoPlaylistButton(
                   title = stringResource(R.string.my_top) + " $topSize",
                   icon = R.drawable.trending_up,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("top_playlist/$topSize") },
                   modifier = itemModifier,
                 )
@@ -307,7 +360,7 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.my_bottom) + " 50",
                   icon = R.drawable.trending_down,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("bottom_playlist/50") },
                   modifier = itemModifier,
                 )
@@ -315,45 +368,17 @@ fun LibraryMixScreen(
               AutoPlaylistButton(
                 title = stringResource(R.string.filter_local),
                 icon = R.drawable.snippet_folder,
-                iconTint = MaterialTheme.colorScheme.onSurface,
+                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                 onClick = { navController.navigate("local_songs") },
                 modifier = itemModifier,
               )
               AutoPlaylistButton(
                 title = "Taste Mix",
                 icon = R.drawable.playlist_play,
-                iconTint = MaterialTheme.colorScheme.primary,
+                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 onClick = { navController.navigate("generate") },
                 modifier = itemModifier,
               )
-            }
-          }
-
-          val totalPlaylists = allPlaylists.size
-          item(
-            key = "playlists_header",
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            Row(
-              modifier =
-                Modifier.fillMaxWidth()
-                  .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Text(
-                text = stringResource(R.string.filter_playlists),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
-              if (totalPlaylists > 0) {
-                Text(
-                  text = pluralStringResource(R.plurals.n_playlist, totalPlaylists, totalPlaylists),
-                  style = MaterialTheme.typography.titleSmall,
-                  color = MaterialTheme.colorScheme.secondary,
-                )
-              }
             }
           }
 
@@ -397,9 +422,9 @@ fun LibraryMixScreen(
               key = "artists_header",
               contentType = CONTENT_TYPE_HEADER,
             ) {
-              Text(
+              androidx.compose.material3.Text(
                 text = stringResource(R.string.filter_artists),
-                style = MaterialTheme.typography.titleLarge,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
               )
@@ -455,9 +480,9 @@ fun LibraryMixScreen(
               key = "albums_header",
               contentType = CONTENT_TYPE_HEADER,
             ) {
-              Text(
+              androidx.compose.material3.Text(
                 text = stringResource(R.string.filter_albums),
-                style = MaterialTheme.typography.titleLarge,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
               )
@@ -537,17 +562,17 @@ fun LibraryMixScreen(
             FlowRow(
               maxItemsInEachRow = 2,
               horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
               modifier =
                 Modifier.fillMaxWidth()
-                  .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                  .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 2.dp),
             ) {
               val itemModifier = Modifier.weight(1f)
               if (showLiked) {
                 AutoPlaylistButton(
                   title = stringResource(R.string.liked),
                   icon = R.drawable.favorite,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("auto_playlist/liked") },
                   modifier = itemModifier,
                 )
@@ -556,7 +581,7 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.offline),
                   icon = R.drawable.offline,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("auto_playlist/downloaded") },
                   modifier = itemModifier,
                 )
@@ -565,7 +590,7 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.action_exported),
                   icon = R.drawable.download,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("auto_playlist/exported") },
                   modifier = itemModifier,
                 )
@@ -574,16 +599,17 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.cached_playlist),
                   icon = R.drawable.cached,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("cache_playlist/cached") },
                   modifier = itemModifier,
                 )
               }
+
               if (showTop) {
                 AutoPlaylistButton(
                   title = stringResource(R.string.my_top) + " $topSize",
                   icon = R.drawable.trending_up,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("top_playlist/$topSize") },
                   modifier = itemModifier,
                 )
@@ -592,7 +618,7 @@ fun LibraryMixScreen(
                 AutoPlaylistButton(
                   title = stringResource(R.string.my_bottom) + " 50",
                   icon = R.drawable.trending_down,
-                  iconTint = MaterialTheme.colorScheme.onSurface,
+                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                   onClick = { navController.navigate("bottom_playlist/50") },
                   modifier = itemModifier,
                 )
@@ -600,46 +626,17 @@ fun LibraryMixScreen(
               AutoPlaylistButton(
                 title = stringResource(R.string.filter_local),
                 icon = R.drawable.snippet_folder,
-                iconTint = MaterialTheme.colorScheme.onSurface,
+                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                 onClick = { navController.navigate("local_songs") },
                 modifier = itemModifier,
               )
               AutoPlaylistButton(
                 title = "Taste Mix",
                 icon = R.drawable.playlist_play,
-                iconTint = MaterialTheme.colorScheme.primary,
+                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 onClick = { navController.navigate("generate") },
                 modifier = itemModifier,
               )
-            }
-          }
-
-          val totalPlaylists = allPlaylists.size
-          item(
-            key = "playlists_header",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            Row(
-              modifier =
-                Modifier.fillMaxWidth()
-                  .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Text(
-                text = stringResource(R.string.filter_playlists),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
-              if (totalPlaylists > 0) {
-                Text(
-                  text = pluralStringResource(R.plurals.n_playlist, totalPlaylists, totalPlaylists),
-                  style = MaterialTheme.typography.titleSmall,
-                  color = MaterialTheme.colorScheme.secondary,
-                )
-              }
             }
           }
 
@@ -686,9 +683,9 @@ fun LibraryMixScreen(
               span = { GridItemSpan(maxLineSpan) },
               contentType = CONTENT_TYPE_HEADER,
             ) {
-              Text(
+              androidx.compose.material3.Text(
                 text = stringResource(R.string.filter_artists),
-                style = MaterialTheme.typography.titleLarge,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
               )
@@ -728,9 +725,9 @@ fun LibraryMixScreen(
               span = { GridItemSpan(maxLineSpan) },
               contentType = CONTENT_TYPE_HEADER,
             ) {
-              Text(
+              androidx.compose.material3.Text(
                 text = stringResource(R.string.filter_albums),
-                style = MaterialTheme.typography.titleLarge,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
               )

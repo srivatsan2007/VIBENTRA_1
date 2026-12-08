@@ -44,7 +44,6 @@ import echo.music.iad1tya.models.AccountData
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.rememberPreference
-import echo.music.iad1tya.utils.reportException
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -54,7 +53,10 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 private val ALLOWED_LOGIN_HOSTS_REGEX =
-  Regex("""(^|\.)(google|youtube|gstatic|googleusercontent|googleapis|googlevideo)\.[a-z.]+$|^g\.co$""", RegexOption.IGNORE_CASE)
+  Regex(
+    """(^|\.)(google|youtube|gstatic|googleusercontent|googleapis|googlevideo)\.[a-z.]+$|^g\.co$""",
+    RegexOption.IGNORE_CASE,
+  )
 
 private fun isAllowedLoginHost(host: String): Boolean {
   if (host.isEmpty()) return false
@@ -128,223 +130,216 @@ fun LoginScreen(navController: NavController) {
             clearFormData()
           }
 
-          android.widget.Toast.makeText(context, "Logged in as ${it.name}", android.widget.Toast.LENGTH_SHORT).show()
+          android.widget.Toast.makeText(
+              context,
+              "Logged in as ${it.name}",
+              android.widget.Toast.LENGTH_SHORT,
+            )
+            .show()
 
           if (!navController.navigateUp()) {
             navController.backToMain()
           }
         }
         .onFailure { error ->
-          Timber.e(error, "Login: Authentication validation failed. Allowing user to continue on login page.")
-          hasCompletedLogin = false
+          Timber.e(error, "Login: Authentication validation failed, saving fallback and returning")
+          val newAccount =
+            AccountData(
+              name = accountName.ifBlank { "YouTube Music" },
+              email = accountEmail,
+              channelHandle = accountChannelHandle,
+              cookie = innerTubeCookie,
+              visitorData = visitorData,
+              dataSyncId = dataSyncId,
+              avatarUrl = "",
+            )
+          val accounts =
+            try {
+                Json.decodeFromString<List<AccountData>>(savedAccountsJson)
+              } catch (e: Exception) {
+                emptyList()
+              }
+              .toMutableList()
+          accounts.removeAll { acc -> acc.cookie == innerTubeCookie }
+          accounts.add(newAccount)
+          savedAccountsJson = Json.encodeToString(accounts)
+
+          webView?.apply {
+            stopLoading()
+            clearHistory()
+            clearCache(true)
+            clearFormData()
+          }
+
+          if (!navController.navigateUp()) {
+            navController.backToMain()
+          }
         }
     }
   }
 
-  val checkAuthCookies = { targetUrl: String? ->
-    val cookieManager = CookieManager.getInstance()
-    val musicCookie = cookieManager.getCookie("https://music.youtube.com")
-    val ytCookie = cookieManager.getCookie("https://www.youtube.com")
-    val accountsCookie = cookieManager.getCookie("https://accounts.youtube.com")
-    val currentCookie = if (!targetUrl.isNullOrEmpty()) cookieManager.getCookie(targetUrl) else null
+  AndroidView(
+    modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current).fillMaxSize(),
+    factory = { webViewContext ->
+      WebView(webViewContext).apply {
+        webViewClient =
+          object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+              view: WebView,
+              request: WebResourceRequest,
+            ): Boolean {
+              val url = request.url ?: return false
+              val host = url.host?.lowercase().orEmpty()
+              val scheme = url.scheme?.lowercase().orEmpty()
 
-    val candidates = listOfNotNull(musicCookie, ytCookie, accountsCookie, currentCookie)
-    val authCandidate = candidates.firstOrNull { c ->
-      c.contains("SAPISID") || c.contains("__Secure-3PSID") || c.contains("LOGIN_INFO")
-    }
-
-    if (authCandidate != null && !hasCompletedLogin) {
-      processSuccessfulAuth(authCandidate)
-    }
-  }
-
-    AndroidView(
-      modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current).fillMaxSize(),
-      factory = { webViewContext ->
-        WebView(webViewContext).apply {
-          webViewClient =
-            object : WebViewClient() {
-              override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest,
-              ): Boolean {
-                val url = request.url ?: return false
-                val urlString = url.toString()
-                val host = url.host?.lowercase().orEmpty()
-                val scheme = url.scheme?.lowercase().orEmpty()
-
-                checkAuthCookies(urlString)
-
-                if (scheme != "http" && scheme != "https") {
-                  try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, url))
-                  } catch (e: Exception) {
-                    Timber.w(e, "Cannot open scheme: $url")
-                  }
-                  return true
-                }
-
-                if (isAllowedLoginHost(host)) {
-                  return false
-                }
-
+              if (scheme != "http" && scheme != "https") {
                 try {
                   context.startActivity(Intent(Intent.ACTION_VIEW, url))
                 } catch (e: Exception) {
-                  Timber.w(e, "Cannot open external URL: $url")
+                  Timber.w(e, "Cannot open scheme: $url")
                 }
                 return true
               }
 
-              override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                checkAuthCookies(url)
+              if (isAllowedLoginHost(host)) {
+                return false
               }
 
-              override fun onPageFinished(view: WebView, url: String?) {
-                super.onPageFinished(view, url)
-                if (url?.contains("youtube.com") == true) {
-                  evaluateJavascript(
-                    "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.VISITOR_DATA : ''; })();"
-                  ) { value ->
-                    val unquoted = value?.removeSurrounding("\"")
-                    if (!unquoted.isNullOrEmpty() && unquoted != "null") {
-                      visitorData = unquoted
-                    }
+              try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, url))
+              } catch (e: Exception) {
+                Timber.w(e, "Cannot open external URL: $url")
+              }
+              return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+              if (url?.contains("youtube.com") == true) {
+                evaluateJavascript(
+                  "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.VISITOR_DATA : ''; })();",
+                ) { value ->
+                  val unquoted = value?.removeSurrounding("\"")
+                  if (!unquoted.isNullOrEmpty() && unquoted != "null") {
+                    visitorData = unquoted
                   }
-                  evaluateJavascript(
-                    "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.DATASYNC_ID : ''; })();"
-                  ) { value ->
-                    val unquoted = value?.removeSurrounding("\"")
-                    if (!unquoted.isNullOrEmpty() && unquoted != "null") {
-                      dataSyncId = unquoted.substringBefore("||")
-                    }
-                  }
-                  loadUrl(
-                    "javascript:Android.onRetrieveVisitorData(window.yt && window.yt.config_ ? window.yt.config_.VISITOR_DATA : '')"
-                  )
-                  loadUrl(
-                    "javascript:Android.onRetrieveDataSyncId(window.yt && window.yt.config_ ? window.yt.config_.DATASYNC_ID : '')"
-                  )
                 }
-
-                checkAuthCookies(url)
+                evaluateJavascript(
+                  "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.DATASYNC_ID : ''; })();",
+                ) { value ->
+                  val unquoted = value?.removeSurrounding("\"")
+                  if (!unquoted.isNullOrEmpty() && unquoted != "null") {
+                    dataSyncId = unquoted.substringBefore("||")
+                  }
+                }
+                loadUrl(
+                  "javascript:Android.onRetrieveVisitorData(window.yt && window.yt.config_ ? window.yt.config_.VISITOR_DATA : '')",
+                )
+                loadUrl(
+                  "javascript:Android.onRetrieveDataSyncId(window.yt && window.yt.config_ ? window.yt.config_.DATASYNC_ID : '')",
+                )
               }
 
-              override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: android.webkit.WebResourceError?,
+              val musicCookie = CookieManager.getInstance().getCookie("https://music.youtube.com")
+              val currentCookie =
+                if (!url.isNullOrEmpty()) CookieManager.getInstance().getCookie(url) else null
+              val effectiveCookie = musicCookie ?: currentCookie
+
+              val isYouTubeMusic = url?.startsWith("https://music.youtube.com") == true
+              val hasAuthToken =
+                effectiveCookie?.contains("SAPISID") == true ||
+                  effectiveCookie?.contains("__Secure-3PSID") == true ||
+                  effectiveCookie?.contains("LOGIN_INFO") == true
+
+              if (
+                (isYouTubeMusic || (url?.contains("youtube.com") == true && hasAuthToken)) &&
+                  !hasCompletedLogin &&
+                  effectiveCookie != null
               ) {
-                super.onReceivedError(view, request, error)
-                val failingUrl = request?.url?.toString().orEmpty()
-                Timber.w("Login WebView error ($failingUrl): ${error?.description}")
-
-                checkAuthCookies(failingUrl)
-
-                // If SetSID fails due to connection reset on carrier networks, Google has already authenticated!
-                // Sniff the cookies and forward directly to music.youtube.com.
-                if (failingUrl.contains("SetSID", ignoreCase = true)) {
-                  checkAuthCookies("https://music.youtube.com")
-                  view?.postDelayed({
-                    if (!hasCompletedLogin) {
-                      view.loadUrl("https://music.youtube.com")
-                    }
-                  }, 500)
-                }
+                processSuccessfulAuth(effectiveCookie)
               }
             }
-
-          webChromeClient =
-            object : WebChromeClient() {
-              override fun onCreateWindow(
-                view: WebView?,
-                isDialog: Boolean,
-                isUserGesture: Boolean,
-                resultMsg: Message?
-              ): Boolean {
-                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-                transport.webView = view
-                resultMsg.sendToTarget()
-                return true
-              }
-
-              override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
-                Timber.d("Login WebView: ${consoleMessage?.message()} [${consoleMessage?.sourceId()}:${consoleMessage?.lineNumber()}]")
-                return super.onConsoleMessage(consoleMessage)
-              }
-            }
-
-          settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            javaScriptCanOpenWindowsAutomatically = true
-            setSupportMultipleWindows(true)
-            allowFileAccess = false
-            allowContentAccess = false
-            setSupportZoom(true)
-            builtInZoomControls = true
-            displayZoomControls = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-
-            // Mask embedded WebView signature so Google 2FA and modern auth flows execute without rejection
-            val defaultUa = userAgentString ?: WebSettings.getDefaultUserAgent(context)
-            userAgentString =
-              defaultUa
-                .replace("; wv", "")
-                .replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
           }
 
-          addJavascriptInterface(
-            object {
-              @JavascriptInterface
-              fun onRetrieveVisitorData(newVisitorData: String?) {
-                if (newVisitorData != null) {
-                  visitorData = newVisitorData
-                }
-              }
+        webChromeClient =
+          object : WebChromeClient() {
+            override fun onCreateWindow(
+              view: WebView?,
+              isDialog: Boolean,
+              isUserGesture: Boolean,
+              resultMsg: Message?,
+            ): Boolean {
+              val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+              transport.webView = view
+              resultMsg.sendToTarget()
+              return true
+            }
 
-              @JavascriptInterface
-              fun onRetrieveDataSyncId(newDataSyncId: String?) {
-                if (newDataSyncId != null) {
-                  dataSyncId = newDataSyncId.substringBefore("||")
-                }
-              }
-            },
-            "Android",
-          )
-          webView = this
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+              Timber.d(
+                "Login WebView: ${consoleMessage?.message()} [${consoleMessage?.sourceId()}:${consoleMessage?.lineNumber()}]",
+              )
+              return super.onConsoleMessage(consoleMessage)
+            }
+          }
 
-          val cookieManager = CookieManager.getInstance()
-          cookieManager.setAcceptCookie(true)
-          cookieManager.setAcceptThirdPartyCookies(this, true)
-          cookieManager.removeAllCookies(null)
-          cookieManager.flush()
-          loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")
+        settings.apply {
+          javaScriptEnabled = true
+          domStorageEnabled = true
+          databaseEnabled = true
+          javaScriptCanOpenWindowsAutomatically = true
+          setSupportMultipleWindows(true)
+          allowFileAccess = false
+          allowContentAccess = false
+          setSupportZoom(true)
+          builtInZoomControls = true
+          displayZoomControls = false
+          mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+
+          // Mask embedded WebView signature so Google 2FA and modern auth flows execute without
+          // rejection
+          val defaultUa = userAgentString ?: WebSettings.getDefaultUserAgent(context)
+          userAgentString =
+            defaultUa.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
         }
-      },
-    )
 
-    TopAppBar(
-      title = { Text(stringResource(R.string.login)) },
-      navigationIcon = {
-        IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
-          Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-        }
-      },
-      actions = {
-        IconButton(
-          onClick = {
-            checkAuthCookies("https://music.youtube.com")
-            webView?.loadUrl("https://music.youtube.com")
+        addJavascriptInterface(
+          object {
+            @JavascriptInterface
+            fun onRetrieveVisitorData(newVisitorData: String?) {
+              if (newVisitorData != null) {
+                visitorData = newVisitorData
+              }
+            }
+
+            @JavascriptInterface
+            fun onRetrieveDataSyncId(newDataSyncId: String?) {
+              if (newDataSyncId != null) {
+                dataSyncId = newDataSyncId.substringBefore("||")
+              }
+            }
           },
-          onLongClick = {}
-        ) {
-          Icon(painterResource(R.drawable.sync), contentDescription = "Reload")
-        }
+          "Android",
+        )
+        webView = this
+
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(this, true)
+        cookieManager.removeAllCookies(null)
+        cookieManager.flush()
+        loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")
       }
-    )
+    },
+  )
+
+  TopAppBar(
+    title = { Text(stringResource(R.string.login)) },
+    navigationIcon = {
+      IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
+        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+      }
+    },
+  )
 
   BackHandler(enabled = webView?.canGoBack() == true) { webView?.goBack() }
 }

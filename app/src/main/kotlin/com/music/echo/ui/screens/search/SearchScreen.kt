@@ -88,6 +88,7 @@ import echo.music.iad1tya.db.entities.SearchHistory
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
+import echo.music.iad1tya.viewmodels.HomeViewModel
 import echo.music.iad1tya.viewmodels.MoodAndGenresViewModel
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
@@ -303,6 +304,7 @@ private val APPLE_MUSIC_CATEGORIES =
 fun SearchScreen(
   navController: NavController,
   pureBlack: Boolean,
+  homeViewModel: HomeViewModel = hiltViewModel(),
   moodAndGenresViewModel: MoodAndGenresViewModel = hiltViewModel(),
 ) {
   val database = LocalDatabase.current
@@ -424,6 +426,7 @@ fun SearchScreen(
             .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.statusBars),
       ) {
+        // Top Header: Title "Search"
         if (!searchActive) {
           Row(
             modifier =
@@ -443,6 +446,7 @@ fun SearchScreen(
           }
         }
 
+        // Material You Stadium-Pill SearchBar
         Box(
           modifier =
             Modifier.fillMaxWidth()
@@ -536,6 +540,7 @@ fun SearchScreen(
               )
             }
 
+            // Right-side actions: Clear / Mic / Source Toggle
             Row(verticalAlignment = Alignment.CenterVertically) {
               if (query.text.isNotEmpty()) {
                 IconButton(
@@ -641,6 +646,7 @@ fun SearchScreen(
             )
         }
       } else if (!searchActive) {
+        // Apple Music Browse Categories Grid (2 Columns)
         LazyVerticalGrid(
           columns = GridCells.Fixed(2),
           contentPadding =
@@ -711,6 +717,7 @@ fun AppleMusicCategoryCard(
         )
         .clickable(onClick = onClick),
   ) {
+    // Artist / Genre photo spanning the full card with a smooth gradient fade mask
     AsyncImage(
       model = category.imageUrl,
       contentDescription = null,
@@ -719,6 +726,9 @@ fun AppleMusicCategoryCard(
       modifier = Modifier.fillMaxSize(),
     )
 
+    // Smooth multi-stop horizontal gradient fade mask
+    // Completely solid on the left (so title sits on clean vibrant background)
+    // and seamlessly transitions to transparent on the right (so artist photo reveals smoothly)
     Box(
       modifier =
         Modifier.fillMaxSize()
@@ -736,6 +746,7 @@ fun AppleMusicCategoryCard(
           ),
     )
 
+    // Subtle bottom vertical scrim for crisp text readability
     Box(
       modifier =
         Modifier.fillMaxSize()
@@ -751,6 +762,7 @@ fun AppleMusicCategoryCard(
           ),
     )
 
+    // Category title at bottom left
     Text(
       text = category.title,
       color = Color.White,

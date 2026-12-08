@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,8 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +44,9 @@ import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,19 +54,37 @@ fun AboutScreen(
   navController: NavController,
   scrollBehavior: TopAppBarScrollBehavior,
   onBack: (() -> Unit)? = null,
-  highlightKey: String? = null
+  highlightKey: String? = null,
 ) {
   val uriHandler = LocalUriHandler.current
 
   data class Contributor(val login: String, val avatarUrl: String, val htmlUrl: String)
-  val contributors =
-    listOf(
-      Contributor(
-        login = "srivatsan2007",
-        avatarUrl = "https://github.com/srivatsan2007.png",
-        htmlUrl = "https://github.com/srivatsan2007"
-      )
-    )
+  var contributors by remember { mutableStateOf<List<Contributor>>(emptyList()) }
+
+  LaunchedEffect(Unit) {
+    withContext(Dispatchers.IO) {
+      try {
+        val url = java.net.URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/contributors")
+        val json = url.openStream().bufferedReader().use { it.readText() }
+        val array = JSONArray(json)
+        val list = mutableListOf<Contributor>()
+        for (i in 0 until array.length()) {
+          val obj = array.getJSONObject(i)
+          list.add(
+            Contributor(
+              obj.getString("login"),
+              obj.getString("avatar_url"),
+              obj.getString("html_url"),
+            ),
+          )
+        }
+        contributors = list
+      } catch (e: Exception) {
+        e.printStackTrace()
+      }
+    }
+  }
+  val context = LocalContext.current
 
   Scaffold(
     modifier = Modifier.fillMaxSize(),
@@ -121,7 +146,7 @@ fun AboutScreen(
             echo.music.iad1tya.ui.component.PreferenceGroupTitle(title = "Contributors")
             Row(
               modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-              horizontalArrangement = Arrangement.spacedBy(12.dp)
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
               contributors.forEach { contributor ->
                 coil3.compose.AsyncImage(
@@ -131,7 +156,7 @@ fun AboutScreen(
                     Modifier.size(48.dp).clip(CircleShape).clickable {
                       uriHandler.openUri(contributor.htmlUrl)
                     },
-                  contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                  contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 )
               }
             }
@@ -147,24 +172,96 @@ fun AboutScreen(
               Material3SettingsItem(
                 icon = painterResource(R.drawable.website),
                 title = { Text("Website") },
-                description = { Text("vibentra-rgaq.vercel.app") },
-                onClick = { uriHandler.openUri("https://vibentra-rgaq.vercel.app/") }
+                description = { Text("iad1tya.cyou") },
+                onClick = { uriHandler.openUri("https://iad1tya.cyou") },
               ),
               Material3SettingsItem(
                 icon = painterResource(R.drawable.ic_instagram_new),
                 title = { Text("Instagram") },
-                description = { Text("@_.iyy_.2007") },
-                onClick = { uriHandler.openUri("https://www.instagram.com/_.iyy_.2007/") }
+                description = { Text("@iad1tya") },
+                onClick = { uriHandler.openUri("https://instagram.com/iad1tya") },
               ),
               Material3SettingsItem(
-                icon = painterResource(R.drawable.github),
-                title = { Text("GitHub") },
-                description = { Text("srivatsan2007/VIBENTRA_1") },
-                onClick = { uriHandler.openUri("https://github.com/srivatsan2007/VIBENTRA_1") }
-              )
-            )
+                icon = painterResource(R.drawable.ic_x_new),
+                title = { Text("X (Twitter)") },
+                description = { Text("@xad1tya") },
+                onClick = { uriHandler.openUri("https://x.com/xad1tya") },
+              ),
+            ),
         )
       }
+
+      item {
+        Material3SettingsGroup(
+          title = "Support",
+          items =
+            listOf(
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.coffee),
+                title = { Text("Buy Me a Coffee") },
+                description = { Text("buymeacoffee.com/iad1tya") },
+                onClick = { uriHandler.openUri("https://buymeacoffee.com/iad1tya") },
+              ),
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.ic_patreon_new),
+                title = { Text("Patreon") },
+                description = { Text("patreon.com/cw/iad1tya") },
+                onClick = { uriHandler.openUri("https://www.patreon.com/cw/iad1tya") },
+              ),
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.upi_new),
+                title = { Text("UPI") },
+                description = { Text("iad1tya@upi") },
+                onClick = {
+                  uriHandler.openUri(
+                    "https://intradeus.github.io/http-protocol-redirector/?r=upi://pay?pa=iad1tya@upi&pn=Aditya%20Yadav&am=&tn=Thank%20You%20so%20much%20for%20this%20support",
+                  )
+                },
+              ),
+            ),
+        )
+      }
+
+      item {
+        Material3SettingsGroup(
+          title = "Community",
+          items =
+            listOf(
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.ic_discord_new),
+                title = { Text("Discord") },
+                description = { Text("discord.gg/Xt5hgsJJuA") },
+                onClick = { uriHandler.openUri("https://discord.gg/Xt5hgsJJuA") },
+              ),
+            ),
+        )
+      }
+
+      /* item {
+          AboutSectionCard(title = "App") {
+              AboutActionRow(
+                  icon = painterResource(R.drawable.github),
+                  title = "GitHub",
+                  subtitle = "EchoMusicApp/Echo-Music",
+                  onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music") },
+              )
+              AboutDivider()
+              AboutActionRow(
+                  icon = painterResource(R.drawable.ic_discord_new),
+                  title = "Discord",
+                  subtitle = "discord.gg/EcfV3AxH5c",
+                  onClick = { uriHandler.openUri("https://discord.gg/EcfV3AxH5c") },
+              )
+              AboutDivider()
+              AboutActionRow(
+                  icon = painterResource(R.drawable.ic_telegram_new),
+                  title = "Telegram",
+                  subtitle = "t.me/EchoMusicApp",
+                  onClick = { uriHandler.openUri("https://t.me/EchoMusicApp") },
+              )
+          }
+      } */
+
     }
   }
 }
@@ -184,7 +281,7 @@ private fun AboutAppCard() {
         targetValue = if (isEasterEggActive) 180f else 0f,
         animationSpec =
           spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "flip"
+        label = "flip",
       )
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -195,9 +292,9 @@ private fun AboutAppCard() {
         animationSpec =
           spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
+            stiffness = Spring.StiffnessMedium,
           ),
-        label = "scale"
+        label = "scale",
       )
 
     Box(
@@ -213,23 +310,24 @@ private fun AboutAppCard() {
           .clickable(
             interactionSource = interactionSource,
             indication = null,
-            onClick = { isEasterEggActive = !isEasterEggActive }
+            onClick = { isEasterEggActive = !isEasterEggActive },
           ),
-      contentAlignment = Alignment.Center
+      contentAlignment = Alignment.Center,
     ) {
       if (rotation <= 90f) {
         Image(
           painter = painterResource(R.drawable.ic_launcher_nobg),
           contentDescription = null,
-          modifier = Modifier.fillMaxSize()
+          colorFilter = ColorFilter.tint(if (isDark) Color.White else Color(0xFFEA3829)),
+          modifier = Modifier.fillMaxSize(),
         )
       } else {
         coil3.compose.AsyncImage(
-          model = "https://github.com/srivatsan2007.png",
+          model = "https://avatars.githubusercontent.com/u/147871321?v=4",
           contentDescription = null,
           modifier =
             Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }, // Un-flip the backside image
-          contentScale = androidx.compose.ui.layout.ContentScale.Crop
+          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         )
       }
     }
@@ -237,7 +335,7 @@ private fun AboutAppCard() {
     Spacer(Modifier.height(4.dp))
 
     Text(
-      text = if (rotation <= 90f) "Vibentra" else "Developed by SRIVATSAN R",
+      text = if (rotation <= 90f) "Echo Music" else "Developed by Aditya",
       style = MaterialTheme.typography.titleLarge,
       fontWeight = FontWeight.Bold,
       color = MaterialTheme.colorScheme.onSurface,
@@ -258,17 +356,32 @@ private fun AboutAppCard() {
           modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
       }
-      Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-      ) {
-        Text(
-          text = "RELEASE",
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.secondary,
-          fontWeight = FontWeight.Medium,
-          modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+      if (BuildConfig.DEBUG) {
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = MaterialTheme.colorScheme.error.copy(alpha = 0.10f),
+        ) {
+          Text(
+            text = "DEBUG",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.error,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+          )
+        }
+      } else {
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
+        ) {
+          Text(
+            text = BuildConfig.ARCHITECTURE.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+          )
+        }
       }
     }
   }

@@ -39,13 +39,13 @@ fun WelcomeDialog(onDismissRequest: () -> Unit) {
 
   Dialog(
     onDismissRequest = onDismissRequest,
-    properties = DialogProperties(usePlatformDefaultWidth = false)
+    properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Card(
       modifier = Modifier.padding(24.dp).fillMaxWidth(),
       shape = RoundedCornerShape(28.dp),
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-      elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+      elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
     ) {
       Column(
         modifier =
@@ -57,45 +57,81 @@ fun WelcomeDialog(onDismissRequest: () -> Unit) {
         // Main Header
         WelcomeAppCard()
 
-        WelcomeSectionCard(title = "Developer") {
-          WelcomeActionRow(
-            icon = painterResource(R.drawable.website),
-            title = "Website",
-            subtitle = "vibentra-rgaq.vercel.app",
-            onClick = { uriHandler.openUri("https://vibentra-rgaq.vercel.app/") }
-          )
-          WelcomeDivider()
+        WelcomeSectionCard(title = "Follow Developer") {
           WelcomeActionRow(
             icon = painterResource(R.drawable.ic_instagram_new),
             title = "Instagram",
-            subtitle = "@_.iyy_.2007",
-            onClick = { uriHandler.openUri("https://www.instagram.com/_.iyy_.2007/") }
+            subtitle = "@iad1tya",
+            onClick = { uriHandler.openUri("https://instagram.com/iad1tya") },
+          )
+          WelcomeDivider()
+          WelcomeActionRow(
+            icon = painterResource(R.drawable.ic_x_new),
+            title = "X (Twitter)",
+            subtitle = "@xad1tya",
+            onClick = { uriHandler.openUri("https://x.com/xad1tya") },
           )
           WelcomeDivider()
           WelcomeActionRow(
             icon = painterResource(R.drawable.github),
             title = "GitHub",
-            subtitle = "srivatsan2007",
-            onClick = { uriHandler.openUri("https://github.com/srivatsan2007/VIBENTRA_1") }
+            subtitle = "iad1tya",
+            onClick = { uriHandler.openUri("https://github.com/iad1tya") },
+          )
+        }
+
+        WelcomeSectionCard(title = "Support Echo") {
+          WelcomeActionRow(
+            icon = painterResource(R.drawable.coffee),
+            title = "Buy Me a Coffee",
+            subtitle = "buymeacoffee.com/iad1tya",
+            onClick = { uriHandler.openUri("https://buymeacoffee.com/iad1tya") },
+          )
+          WelcomeDivider()
+          WelcomeActionRow(
+            icon = painterResource(R.drawable.ic_patreon_new),
+            title = "Patreon",
+            subtitle = "patreon.com/cw/iad1tya",
+            onClick = { uriHandler.openUri("https://www.patreon.com/cw/iad1tya") },
+          )
+          WelcomeDivider()
+          WelcomeActionRow(
+            icon = painterResource(R.drawable.upi_new),
+            title = "UPI",
+            subtitle = "iad1tya@upi",
+            onClick = {
+              uriHandler.openUri(
+                "https://intradeus.github.io/http-protocol-redirector/?r=upi://pay?pa=iad1tya@upi&pn=Aditya%20Yadav&am=&tn=Thank%20You%20so%20much%20for%20this%20support",
+              )
+            },
+          )
+        }
+
+        WelcomeSectionCard(title = "Community") {
+          WelcomeActionRow(
+            icon = painterResource(R.drawable.ic_discord_new),
+            title = "Discord",
+            subtitle = "discord.gg/Xt5hgsJJuA",
+            onClick = { uriHandler.openUri("https://discord.gg/Xt5hgsJJuA") },
           )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
 
         Button(
-          onClick = { uriHandler.openUri("https://github.com/srivatsan2007/VIBENTRA_1") },
+          onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music") },
           modifier = Modifier.fillMaxWidth().height(50.dp),
           shape = RoundedCornerShape(16.dp),
           colors =
             ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
-              contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+              contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
         ) {
           Icon(
             painter = painterResource(id = R.drawable.star),
             contentDescription = null,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(20.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text("Star the Repo", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -108,8 +144,8 @@ fun WelcomeDialog(onDismissRequest: () -> Unit) {
           colors =
             ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary
-            )
+              contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
         ) {
           Text("Continue", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
@@ -145,7 +181,7 @@ private fun WelcomeAppCard() {
       )
       Spacer(Modifier.height(4.dp))
       Text(
-        text = "Vibentra",
+        text = "Echo Music",
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,

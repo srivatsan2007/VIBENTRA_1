@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,7 +66,7 @@ fun BottomSheet(
           alpha = (1.4f * (state.progress.coerceAtLeast(0.1f) - 0.1f).pow(0.5f)).coerceIn(0f, 1f)
         }
         .fillMaxSize(),
-    content = background
+    content = background,
   )
   Box(
     modifier =
@@ -91,14 +93,14 @@ fun BottomSheet(
               val velocity = -velocityTracker.calculateVelocity().y
               velocityTracker.resetTracking()
               state.performFling(velocity, onDismiss)
-            }
+            },
           )
         }
         .graphicsLayer {
           val cornerRadius = if (!state.isExpanded) 16.dp.toPx() else 0f
           shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
           clip = true
-        }
+        },
   ) {
     if (!state.isCollapsed && !state.isDismissed) {
       BackHandler(onBack = state::collapseSoft)
@@ -110,7 +112,7 @@ fun BottomSheet(
           Modifier.fillMaxSize().graphicsLayer {
             alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
           },
-        content = content
+        content = content,
       )
     }
 
@@ -137,8 +139,10 @@ class BottomSheetState(
   private val coroutineScope: CoroutineScope,
   private val animatable: Animatable<Dp, AnimationVector1D>,
   private val onAnchorChanged: (Int) -> Unit,
-  val collapsedBound: Dp,
+  initialCollapsedBound: Dp,
 ) : DraggableState by draggableState {
+  var collapsedBound: Dp by mutableStateOf(initialCollapsedBound)
+    internal set
   val dismissedBound: Dp
     get() = animatable.lowerBound!!
 
@@ -292,6 +296,7 @@ fun rememberBottomSheetState(
   expandedBound: Dp,
   collapsedBound: Dp = dismissedBound,
   initialAnchor: Int = dismissedAnchor,
+  collapsedBoundAnimationSpec: AnimationSpec<Dp> = NavigationBarAnimationSpec,
 ): BottomSheetState {
   val density = LocalDensity.current
   val coroutineScope = rememberCoroutineScope()
@@ -299,29 +304,42 @@ fun rememberBottomSheetState(
   var previousAnchor by rememberSaveable { mutableIntStateOf(initialAnchor) }
   val animatable = remember { Animatable(0.dp, Dp.VectorConverter) }
 
-  return remember(dismissedBound, expandedBound, collapsedBound, coroutineScope) {
-    val initialValue =
+  val state =
+    remember(coroutineScope) {
+      animatable.updateBounds(dismissedBound.coerceAtMost(expandedBound), expandedBound)
+      BottomSheetState(
+        draggableState =
+          DraggableState { delta ->
+            coroutineScope.launch {
+              animatable.snapTo(animatable.value - with(density) { delta.toDp() })
+            }
+          },
+        onAnchorChanged = { previousAnchor = it },
+        coroutineScope = coroutineScope,
+        animatable = animatable,
+        initialCollapsedBound = collapsedBound,
+      )
+    }
+
+  var hasInitializedBounds by remember { mutableStateOf(false) }
+
+  LaunchedEffect(dismissedBound, expandedBound, collapsedBound) {
+    state.collapsedBound = collapsedBound
+    val targetValue =
       when (previousAnchor) {
         expandedAnchor -> expandedBound
         collapsedAnchor -> collapsedBound
         dismissedAnchor -> dismissedBound
         else -> error("Unknown BottomSheet anchor")
       }
-
     animatable.updateBounds(dismissedBound.coerceAtMost(expandedBound), expandedBound)
-    coroutineScope.launch { animatable.animateTo(initialValue, NavigationBarAnimationSpec) }
-
-    BottomSheetState(
-      draggableState =
-        DraggableState { delta ->
-          coroutineScope.launch {
-            animatable.snapTo(animatable.value - with(density) { delta.toDp() })
-          }
-        },
-      onAnchorChanged = { previousAnchor = it },
-      coroutineScope = coroutineScope,
-      animatable = animatable,
-      collapsedBound = collapsedBound
-    )
+    if (!hasInitializedBounds) {
+      hasInitializedBounds = true
+      animatable.snapTo(targetValue)
+    } else {
+      animatable.animateTo(targetValue, collapsedBoundAnimationSpec)
+    }
   }
+
+  return state
 }
