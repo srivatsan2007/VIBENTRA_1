@@ -117,7 +117,7 @@ data class LanPeerState(
 
 /**
  * Zero-server-cost LAN sync manager using Android NsdManager (_echomusic._tcp.) and an embedded
- * lightweight HTTP/1.1 JSON server for playback handoff, Echo Connect remote control, and podcast
+ * lightweight HTTP/1.1 JSON server for playback handoff, Vibe Connect remote control, and podcast
  * progress synchronization with Echo Music Desktop.
  */
 class LanSyncManager private constructor(private val appContext: Context) {
@@ -1116,7 +1116,7 @@ class LanSyncManager private constructor(private val appContext: Context) {
       val safeIndex = index.coerceIn(0, mediaItems.lastIndex)
       conn.playQueue(
         ListQueue(
-          title = source?.takeIf { it.isNotBlank() } ?: "Echo Connect",
+          title = source?.takeIf { it.isNotBlank() } ?: "Vibe Connect",
           items = mediaItems,
           startIndex = safeIndex,
           position = positionMs.coerceAtLeast(0L),

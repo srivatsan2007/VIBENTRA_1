@@ -114,12 +114,12 @@ fun SettingsScreen(
         ),
       )
     }
-    if (matches("echo connect", "sync", "desktop", "pair")) {
+    if (matches("vibe connect", "sync", "desktop", "pair")) {
       add(
         Material3SettingsItem(
-          isHighlighted = (highlightKey == "Echo Connect"),
+          isHighlighted = (highlightKey == "Vibe Connect"),
           icon = painterResource(R.drawable.ic_echo_connect),
-          title = { Text("Echo Connect") },
+          title = { Text("Vibe Connect") },
           description = { Text("Pair with Desktop, sync account, playlists & playback") },
           onClick = { navController.navigate("settings/echo_connect") },
         ),
@@ -146,11 +146,11 @@ fun SettingsScreen(
         ),
       )
     }
-    if (matches("echo wrapped", "wrapped", "replay")) {
+    if (matches("vibe wrapped", "wrapped", "replay")) {
       add(
         Material3SettingsItem(
           icon = painterResource(R.drawable.ic_echo_wrapped),
-          title = { Text("Echo Wrapped") },
+          title = { Text("Vibe Wrapped") },
           description = { Text("Your year in sound & personal music recap") },
           onClick = { navController.navigate("wrapped") },
         ),

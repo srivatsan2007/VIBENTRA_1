@@ -2651,7 +2651,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "settings/listening_summary",
         ),
         SearchableSetting(
-          "Echo Wrapped",
+          "Vibe Wrapped",
           "View your personalized music journey and listening story",
           "Listening Summary",
           "wrapped",

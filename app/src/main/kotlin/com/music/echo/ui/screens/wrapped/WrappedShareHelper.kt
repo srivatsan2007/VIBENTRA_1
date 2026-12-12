@@ -132,7 +132,7 @@ object WrappedShareHelper {
               put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
               put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_PICTURES + "/Echo Music",
+                Environment.DIRECTORY_PICTURES + "/Vibentra",
               )
               put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -190,14 +190,14 @@ object WrappedShareHelper {
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(
           Intent.EXTRA_TEXT,
-          "My ${data.yearLabel} Wrapped on Echo Music\n" +
+          "My ${data.yearLabel} Wrapped on Vibentra\n" +
             "Top song: ${data.topSong?.title ?: "-"}\n" +
             "Top artist: ${data.topArtist?.title ?: "-"}",
         )
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
     context.startActivity(
-      Intent.createChooser(intent, "Share Echo Wrapped").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      Intent.createChooser(intent, "Share Vibentra Wrapped").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
   }
 

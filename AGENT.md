@@ -1,4 +1,4 @@
-# AGENT.md - Echo Music
+# AGENT.md - Vibentra
 
 Context file for AI agents (Antigravity, Claude Code, etc.) working in this repo.
 Keep this file up to date as the project evolves — it's the fastest way to give
@@ -73,7 +73,7 @@ All UI work — new screens, new components, and edits to existing ones —
 applying standard Material Design 3 guidelines or Material You.
 
 We maintain a dedicated **[DESIGN.md](DESIGN.md)** file which serves as the central
-hub for all design decisions, component usage, and style choices in the Echo Music codebase.
+hub for all design decisions, component usage, and style choices in the Vibentra codebase.
 
 **Key Requirements:**
 - **Clean and Minimal:** Emphasize the Nothing OS 5.0 aesthetic. Focus on high-contrast, typography-driven layouts, monochrome or minimal color palettes, and distinct geometry.
@@ -104,15 +104,16 @@ If a new feature needs a UI pattern not covered in `DESIGN.md`, create a minimal
 
 ## What this app is
 
-Echo Music is a native **Android** music streaming client (Kotlin + Jetpack
+The app is a fork of the open-source Echo Music project. Vibentra is a native **Android** music streaming client (Kotlin + Jetpack
 Compose) that streams from YouTube Music's catalog ad-free, and layers on
 offline downloads, real-time synced lyrics, music recognition ("Echo Find"),
 podcasts, local media playback, Spotify import, "Listen Together" (synced
-group listening), Discord Rich Presence, and more. It ships as a single
-**GMS** build variant (Google Cast + Firebase enabled) — the previous FOSS
-(no-Google-services) flavor has been removed. See "Build variants" below.
+group listening), Discord Rich Presence, and more. The `variant` flavor
+dimension has two flavors: `foss` (default, no Google Play Services) and
+`gms` (Google Cast + Firebase enabled). See "Build variants" below.
 
-Package/namespace: `echo.music.iad1tya` (app module). Application ID matches.
+Namespace (app module): `echo.music.iad1tya`. Application ID:
+`vibe.ntra.sr1va.music`.
 
 ## Tech stack
 
@@ -122,7 +123,7 @@ Package/namespace: `echo.music.iad1tya` (app module). Application ID matches.
   `materialKolor` for Material-You-style dynamic color, Coil 3 for image
   loading, Lottie for animations, `shimmer` for loading placeholders,
   `smoothCorner` for custom shapes.
-- **Architecture:** MVVM — ViewModels (`viewmodels/`, 30 files) + Compose
+- **Architecture:** MVVM — ViewModels (`viewmodels/`, 36 files) + Compose
   screens (`ui/screens/`) + Repository-ish data layer under `data/`/`db/`.
   Hilt (`dagger.hilt`) is used throughout for DI (see `di/AppModule.kt`,
   `di/NetworkModule.kt`).
@@ -159,6 +160,11 @@ mostly-independent feature/integration:
 | `:shazamkit` | Music recognition ("Echo Find") |
 | `:canvas`, `:echomusiccanvas`, `:applecanvas` | Canvas-style looping video backgrounds for tracks (different providers) |
 | `:artistvideo` | Artist video features |
+| `:usbaudio` | USB DAC / bit-perfect audio models and helpers |
+| `:metadata` | Metadata cleaning rules for API display text |
+| `:dsp-core` | Biquad filters, parametric EQ models, saved EQ profiles |
+| `:audio-dsp` | Audio processors — equalizer, spatial reverb, stereo widener, automix ducking |
+| `:domain` | Shared domain models, repository interfaces and use cases |
 | `:unison` | Cross-cutting shared utility module (check source before editing) |
 
 When adding a new external integration (a new lyrics source, a new canvas
@@ -174,23 +180,25 @@ not `java/` — despite what older internal docs may say).
 ```
 ai/             AI features (lyrics translation providers, etc.)
 api/            External API clients not covered by a dedicated module
+canvas/         Canvas integration glue
+cloud/          Cloud sync helpers (Drive backup/sync)
 constants/      Preference keys / constant definitions (DataStore keys live here)
 data/           Data layer glue
-db/
-  entities/     Room entities (Song, Album, Artist, Playlist, Lyrics, etc.)
-  daos/         Room DAOs
 di/             Hilt modules (AppModule, NetworkModule, Qualifiers, entry points)
 discord/        Discord Rich Presence integration
-echomusic/      Core app-level classes (Application class, core initializers)
-eq/             Equalizer
+echomusic/      Core app-level classes (Application class, core initializers, updater)
 extensions/     Kotlin extension functions
+generate/       Local Taste Engine (recommendations, smart mixes)
+lansync/        Echo Connect LAN sync
 listentogether/ "Listen Together" synced group listening feature
 localmedia/     Local on-device media file playback
-lyrics/         Lyrics orchestration (aggregates the lyrics provider modules)
-models/         Shared data models
+lossless/       Lossless audio pipeline glue
+musicflow/      Music Flow swipe discovery
 playback/       Media3/ExoPlayer service, download manager, queueing, audio
+podcast/        Podcast support
 quicksettings/  Android quick settings tile
-recognition/    Music recognition (Echo Find) app-side logic
+recognition/    Music recognition ("Echo Find") app-side logic
+songedit/       Song metadata editor
 spotify/        Spotify API integration
 spotifyimport/  Import playlists/tracks from Spotify
 ui/
@@ -201,7 +209,7 @@ ui/
   theme/        Theme.kt, Type.kt, Font.kt, color extraction, dynamic color
   utils/        UI-specific utilities
 utils/          General utilities (largest non-UI folder, 44 files)
-viewmodels/     ViewModels, one (or a few) per screen/feature (30 files)
+viewmodels/     ViewModels, one (or a few) per screen/feature (36 files)
 widget/         Home-screen widget
 ```
 
@@ -284,29 +292,30 @@ format, and don't omit the body for anything beyond a trivial one-line fix.
 
 ## Build variants
 
-**GMS only.** The `foss` product flavor has been removed — do not add code,
-docs, or CI steps that reference a `foss` build, and do not re-introduce a
-`foss` flavor without an explicit decision to do so. `variant` dimension now
-has a single flavor: `gms` (Google Cast + Firebase enabled). The `abi`
-dimension is unchanged: `universal`, `arm64`, `armeabi`, `x86`, `x86_64`.
+**Two flavors on the `variant` dimension.** `app/build.gradle.kts` defines
+`foss` (default, no Google Play Services) and `gms` (Google Cast + Firebase
+enabled). Keep Google-only dependencies behind `gmsImplementation`, and guard
+Google-only code with `BuildConfig.CAST_AVAILABLE` (`true` for `gms`, `false`
+for `foss`). The `abi` dimension is unchanged: `universal`, `arm64`,
+`armeabi`, `x86`, `x86_64`.
 
 ```bash
-# Debug build
+# Debug build (variant name: <abi><variant>Debug)
 ./gradlew assembleUniversalGmsDebug
+./gradlew assembleUniversalFossDebug
 
 # Release build (needs signing env vars: STORE_PASSWORD, KEY_ALIAS,
 # KEY_PASSWORD and app/keystore/release.keystore)
 ./gradlew assembleUniversalGmsRelease
 ```
 
-Release builds are also GMS only — there is no separate FOSS release
-artifact anymore. `gmsImplementation`-scoped dependencies (Firebase, Cast,
-Play Services Auth, Google Drive API) are effectively always active now;
-new Google-Play-Services-dependent code no longer needs flavor gating, but
-keep using `gmsImplementation` in `build.gradle.kts` for consistency and in
-case a FOSS flavor is reintroduced later.
-min/target/compile SDK: `minSdk 26`, `targetSdk 36`, `compileSdk 36`.
-NDK `27.0.12077973`. JDK 21 (kotlin/java toolchain).
+Release builds use the same flavors (`assembleUniversalGmsRelease`,
+`assembleUniversalFossRelease`) and need signing env vars: `STORE_PASSWORD`,
+`KEY_ALIAS`, `KEY_PASSWORD` and `app/keystore/release.keystore`.
+`gmsImplementation`-scoped dependencies (Firebase, Cast, Play Services Auth,
+Google Drive API) apply to the `gms` flavor only.
+min/target/compile SDK: `minSdk 26`, `targetSdk 36`, `compileSdk 37`.
+NDK `28.2.13676358`. JDK 21 (kotlin/java toolchain).
 
 ## Config & secrets
 
