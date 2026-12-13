@@ -1494,7 +1494,7 @@ fun PlayerSettings(
             title = { Text("Vibe Connect (LAN Sync)") },
             description = {
               Text(
-                "Discover Echo Music Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",
+                "Discover Vibentra Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",
               )
             },
             trailingContent = {

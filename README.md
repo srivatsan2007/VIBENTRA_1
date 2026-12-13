@@ -15,15 +15,11 @@ Vibentra delivers a seamless, premium listening experience by leveraging YouTube
 
 ---
 
-## Community
+## Links
 
-**Discord**: [Join the community Discord server](https://discord.gg/Xt5hgsJJuA)
-
----
-
-## Sponsor
-
-[![Sponsor](https://readme.cash/i/qx6lmx2nwz.svg)](https://readme.cash/c/qx6lmx2nwz)
+**Website**: [vibentra-rgaq.vercel.app](https://vibentra-rgaq.vercel.app/)<br>
+**Developer Portfolio**: [srivatsan-portfolio.vercel.app](https://srivatsan-portfolio.vercel.app/)<br>
+**Instagram**: [@_.iyy_.2007](https://instagram.com/_.iyy_.2007)
 
 ---
 
@@ -36,8 +32,7 @@ Vibentra delivers a seamless, premium listening experience by leveraging YouTube
 - [320 kbps Audio Extension](#320-kbps-audio-extension)
 - [Lossless Audio Extension](#lossless-audio-extension)
 - [Installation & Setup](#installation--setup)
-- [Support the Project](#support-the-project)
-- [Contributors](#contributors)
+- [Developer](#developer)
 - [Special Thanks](#special-thanks)
 
 ---
@@ -165,7 +160,7 @@ Vibentra delivers a seamless, premium listening experience by leveraging YouTube
 
 ## Vibe Connect (Cross-Device Sync & Handoff)
 
-**Vibe Connect** links **Vibentra (Android)** with **[Echo Music Desktop](https://github.com/EchoMusicApp/Desktop)** over your local Wi-Fi network — with zero cloud servers.
+**Vibe Connect** links **Vibentra (Android)** with **Vibentra Desktop** over your local Wi-Fi network — with zero cloud servers.
 
 ### Key Capabilities
 - **6-Digit Device Pairing**: Open **Settings → Vibe Connect** (right below **Account**) and tap your Desktop to generate a 6-digit code (auto-refreshes every 60s), or initiate pairing from Desktop and enter the code in the Android popup.
@@ -288,56 +283,16 @@ Download the latest pre-compiled APK from the [Releases Page](https://github.com
 
 ---
 
-## Support the Project
+## Developer
 
-If Vibentra has been useful to you, consider supporting its development.
+Vibentra is designed and developed by **SRIVATSAN R**.
 
-<div align="left">
-  <table style="margin: 0 auto; border-collapse: collapse; border: none;">
-    <tr>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://buymeacoffee.com/iad1tya" style="text-decoration:none;"><img src="assets/bmac.png" alt="Buy Me A Coffee Logo" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://intradeus.github.io/http-protocol-redirector/?r=upi://pay?pa=iad1tya@upi&pn=Aditya%20Yadav&am=&tn=Thank%20You" style="text-decoration:none;"><img src="assets/UPI.png" alt="UPI Logo" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://www.patreon.com/cw/iad1tya" style="text-decoration:none;"><img src="assets/patreon3.webp" alt="Patreon Logo" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-    </tr>
-  </table>
-</div>
-
-<br>
-
-<details>
-<summary><b>Cryptocurrency Options</b></summary>
-<br>
-
-| Network      | Address                                        |
-| :----------- | :--------------------------------------------- |
-| **Bitcoin**  | `bc1qcvyr7eekha8uytmffcvgzf4h7xy7shqzke35fy`   |
-| **Ethereum** | `0x51bc91022E2dCef9974D5db2A0e22d57B360e700`   |
-| **Solana**   | `9wjca3EQnEiqzqgy7N5iqS1JGXJiknMQv6zHgL96t94S` |
-
-</details>
-
----
-
-## Contributors
-
-Without the support of this incredible open-source community, none of this would be possible. Thank you to everyone who has contributed to Vibentra!
-
-<!-- readme: contributors -start -->
-<table>
-<tr><td align="center"><a href="https://github.com/iad1tya"><img src="https://avatars.githubusercontent.com/u/147871321?v=4" alt="iad1tya" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/gerry02"><img src="https://avatars.githubusercontent.com/u/33490327?v=4" alt="gerry02" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/srivatsan2007"><img src="https://avatars.githubusercontent.com/u/215830157?v=4" alt="srivatsan2007" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/mdakashhossain1"><img src="https://avatars.githubusercontent.com/u/85729564?v=4" alt="mdakashhossain1" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Roshan-aa11"><img src="https://avatars.githubusercontent.com/u/192568043?v=4" alt="Roshan-aa11" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/InlitX"><img src="https://avatars.githubusercontent.com/u/193412982?v=4" alt="InlitX" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Mickael81"><img src="https://avatars.githubusercontent.com/u/184148670?v=4" alt="Mickael81" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/PurveshShinde"><img src="https://avatars.githubusercontent.com/u/134372658?v=4" alt="PurveshShinde" width="60" height="60" /></a></td></tr>
-<tr><td align="center"><a href="https://github.com/paarthjawalkar"><img src="https://avatars.githubusercontent.com/u/334091017?v=4" alt="paarthjawalkar" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/pranav6004"><img src="https://avatars.githubusercontent.com/u/156088278?v=4" alt="pranav6004" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/ErrorxCode"><img src="https://avatars.githubusercontent.com/u/65817230?v=4" alt="ErrorxCode" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/VardhmanSurana"><img src="https://avatars.githubusercontent.com/u/100058534?v=4" alt="VardhmanSurana" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Rajendra0309"><img src="https://avatars.githubusercontent.com/u/103703747?v=4" alt="Rajendra0309" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/kqtff"><img src="https://avatars.githubusercontent.com/u/261845251?v=4" alt="kqtff" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/bivekk51"><img src="https://avatars.githubusercontent.com/u/115235822?v=4" alt="bivekk51" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/soumya-99"><img src="https://avatars.githubusercontent.com/u/59480692?v=4" alt="soumya-99" width="60" height="60" /></a></td></tr>
-<tr><td align="center"><a href="https://github.com/kaunkrishna"><img src="https://avatars.githubusercontent.com/u/270065466?v=4" alt="kaunkrishna" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Berserkr2k"><img src="https://avatars.githubusercontent.com/u/127702589?v=4" alt="Berserkr2k" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Sabari-Vasan-SM"><img src="https://avatars.githubusercontent.com/u/144119741?v=4" alt="Sabari-Vasan-SM" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/TanvirSdq"><img src="https://avatars.githubusercontent.com/u/112406045?v=4" alt="TanvirSdq" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/fahmid1603"><img src="https://avatars.githubusercontent.com/u/42404846?v=4" alt="fahmid1603" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/himangshurajg-bit"><img src="https://avatars.githubusercontent.com/u/251873442?v=4" alt="himangshurajg-bit" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Thibaultjaigu"><img src="https://avatars.githubusercontent.com/u/84420566?v=4" alt="Thibaultjaigu" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Lookoff-AIMLAPI"><img src="https://avatars.githubusercontent.com/u/227839683?v=4" alt="Lookoff-AIMLAPI" width="60" height="60" /></a></td></tr>
-<tr><td align="center"><a href="https://github.com/sriharinishri"><img src="https://avatars.githubusercontent.com/u/113239165?v=4" alt="sriharinishri" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/sivaprasanth2221"><img src="https://avatars.githubusercontent.com/u/144767115?v=4" alt="sivaprasanth2221" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/pranavxdevops"><img src="https://avatars.githubusercontent.com/u/110167539?v=4" alt="pranavxdevops" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/mvanhorn"><img src="https://avatars.githubusercontent.com/u/455140?v=4" alt="mvanhorn" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/guilhermenovais"><img src="https://avatars.githubusercontent.com/u/61892041?v=4" alt="guilhermenovais" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/Felixkw12"><img src="https://avatars.githubusercontent.com/u/151852644?v=4" alt="Felixkw12" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/DennyHo0917"><img src="https://avatars.githubusercontent.com/u/149746199?v=4" alt="DennyHo0917" width="60" height="60" /></a></td><td align="center"><a href="https://github.com/onlyarnav"><img src="https://avatars.githubusercontent.com/u/180920771?v=4" alt="onlyarnav" width="60" height="60" /></a></td></tr>
-<tr><td align="center"><a href="https://github.com/andrewvalletta"><img src="https://avatars.githubusercontent.com/u/137303110?v=4" alt="andrewvalletta" width="60" height="60" /></a></td></tr>
-</table>
-<!-- readme: contributors -end -->
-
+| Link | Address |
+| :--- | :------ |
+| **Website** | [vibentra-rgaq.vercel.app](https://vibentra-rgaq.vercel.app/) |
+| **Portfolio** | [srivatsan-portfolio.vercel.app](https://srivatsan-portfolio.vercel.app/) |
+| **Instagram** | [@_.iyy_.2007](https://instagram.com/_.iyy_.2007) |
+| **GitHub** | [srivatsan2007](https://github.com/srivatsan2007) |
 
 ---
 

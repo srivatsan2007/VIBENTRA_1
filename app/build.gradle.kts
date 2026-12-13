@@ -39,7 +39,7 @@ android {
     applicationId = vivoIslandPackage ?: "vibe.ntra.sr1va.music"
     minSdk = 26
     targetSdk = 36
-    versionCode = 172
+    versionCode = 173
     versionName = "1.4.8"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

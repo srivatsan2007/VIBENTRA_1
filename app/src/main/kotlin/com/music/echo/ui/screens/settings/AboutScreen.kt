@@ -221,8 +221,6 @@ private fun AboutAppCard() {
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
     var isEasterEggActive by remember { mutableStateOf(false) }
     val rotation by
       animateFloatAsState(
@@ -266,12 +264,11 @@ private fun AboutAppCard() {
         Image(
           painter = painterResource(R.drawable.ic_launcher_nobg),
           contentDescription = null,
-          colorFilter = ColorFilter.tint(if (isDark) Color.White else Color(0xFFEA3829)),
           modifier = Modifier.fillMaxSize(),
         )
       } else {
         coil3.compose.AsyncImage(
-          model = "https://avatars.githubusercontent.com/u/147871321?v=4",
+          model = "https://avatars.githubusercontent.com/u/215830157?v=4",
           contentDescription = null,
           modifier =
             Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }, // Un-flip the backside image
