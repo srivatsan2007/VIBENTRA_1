@@ -226,7 +226,7 @@ private fun CardHeader(data: WrappedData, theme: WrappedPosterTheme, dims: CardD
     )
     Spacer(Modifier.width(dims.d(6)))
     Text(
-      "Echo Music",
+      "Vibentra",
       style = displayStyle(dims.s(15f), 700, -0.02f),
       color = theme.composeHeadline,
     )
