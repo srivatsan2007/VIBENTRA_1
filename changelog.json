@@ -1,5 +1,5 @@
 {
-  "description": "Vibentra 1.4.12 brings Mix (Beta), the Nothing UI theme, live appearance previews and a free lyrics translation preset.",
+  "description": "Vibentra 1.4.9 brings Mix (Beta), the Nothing UI theme, live appearance previews and a free lyrics translation preset.",
   "changelog": [
     {
       "title": "Highlights",
@@ -20,7 +20,6 @@
         "Appearance - Nothing UI theme: Choose Nothing OLED Dark or Nothing Light under Settings, Appearance, Theme (#1096).",
         "Appearance - Live previews: See changes to the player and Liquid Glass settings as you make them, and tap part of a preview to find its setting (#1073).",
         "Appearance - Custom app icon: Use a picture from your gallery to create a named home screen shortcut (#1058).",
-        "Appearance - GTA 6 icon: A new Vice City launcher icon (#1049).",
         "Discover - Moods and charts: New additions to discovery (#1099)."
       ]
     },
@@ -51,7 +50,7 @@
     {
       "title": "Internal",
       "items": [
-        "Bumped version to 1.4.12 (173).",
+        "Bumped version to 1.4.9 (173).",
         "Updated Kotlin to 2.5.0 (#1082) and kotlinx-serialization-json to 1.13.0 (#1083).",
         "Updated NewPipeExtractor to v0.27.1 and PipePipeExtractor to 78e6f0d162.",
         "Sped up Mix song analysis on Android 15 and later.",

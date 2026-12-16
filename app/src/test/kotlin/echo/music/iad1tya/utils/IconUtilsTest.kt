@@ -16,11 +16,11 @@ class IconUtilsTest {
   fun appIconTypesHaveUniquePersistedValues() {
     val values = AppIconType.entries.map { it.value }
     assertEquals(values.size, values.toSet().size)
-    assertEquals(20, AppIconType.GTA_6.value)
+    assertEquals(19, AppIconType.MILLIE_BOBBY_BROWN.value)
   }
 
   @Test
-  fun setIconEnablesOnlySelectedAliasIncludingGta6() {
+  fun setIconEnablesOnlySelectedAlias() {
     val context = RuntimeEnvironment.getApplication()
     val pm = context.packageManager
 
@@ -41,18 +41,17 @@ class IconUtilsTest {
         "echo.music.iad1tya.MainActivitySadie",
         "echo.music.iad1tya.MainActivityNeonGlass",
         "echo.music.iad1tya.MainActivityMillie",
-        "echo.music.iad1tya.MainActivityGta6",
       )
 
-    IconUtils.setIcon(context, AppIconType.GTA_6)
+    IconUtils.setIcon(context, AppIconType.MILLIE_BOBBY_BROWN)
 
-    val gta6Component = ComponentName(context, "echo.music.iad1tya.MainActivityGta6")
+    val millieComponent = ComponentName(context, "echo.music.iad1tya.MainActivityMillie")
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-      pm.getComponentEnabledSetting(gta6Component),
+      pm.getComponentEnabledSetting(millieComponent),
     )
     aliases
-      .filter { it != "echo.music.iad1tya.MainActivityGta6" }
+      .filter { it != "echo.music.iad1tya.MainActivityMillie" }
       .forEach { other ->
         assertEquals(
           PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -67,7 +66,7 @@ class IconUtilsTest {
     )
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      pm.getComponentEnabledSetting(gta6Component),
+      pm.getComponentEnabledSetting(millieComponent),
     )
   }
 }
