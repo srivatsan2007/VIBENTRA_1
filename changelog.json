@@ -1,0 +1,63 @@
+{
+  "description": "Vibentra 1.4.12 brings Mix (Beta), the Nothing UI theme, live appearance previews and a free lyrics translation preset.",
+  "changelog": [
+    {
+      "title": "Highlights",
+      "items": [
+        "Mix (Beta): Songs can now blend into each other much as a DJ would mix them.",
+        "Nothing UI theme: A new optional look in dark and light versions.",
+        "Appearance settings: Clearer sub-pages with live previews.",
+        "Best Part button: Jump straight to a song's most replayed section or chorus.",
+        "Free lyrics translation: Translate lyrics through Kilo without an API key."
+      ]
+    },
+    {
+      "title": "New Features",
+      "items": [
+        "Player - Mix (Beta): Turn on DJ-style transitions for a playlist, album or radio. Songs are analysed on your phone, and you can choose automatic or manual styles, with optional effects (#1100).",
+        "Player - Best Part button: Skip to the most replayed moment or chorus of a song. It can be switched off in Player settings.",
+        "Lyrics - Kilo translation: A new preset translates lyrics for free, with no API key needed.",
+        "Appearance - Nothing UI theme: Choose Nothing OLED Dark or Nothing Light under Settings, Appearance, Theme (#1096).",
+        "Appearance - Live previews: See changes to the player and Liquid Glass settings as you make them, and tap part of a preview to find its setting (#1073).",
+        "Appearance - Custom app icon: Use a picture from your gallery to create a named home screen shortcut (#1058).",
+        "Appearance - GTA 6 icon: A new Vice City launcher icon (#1049).",
+        "Discover - Moods and charts: New additions to discovery (#1099)."
+      ]
+    },
+    {
+      "title": "Improvements",
+      "items": [
+        "Interface - Appearance layout: Settings are now split into Player style, Lyrics style, Home and library, and Gestures and haptics. Search opens the correct page (#1073).",
+        "Interface - Liquid Glass controls: Sliders now sit directly on the page, with clearer descriptions and a reset option (#1073).",
+        "Interface - Mix design: The Mix button, dialogue, switches and status display have been redesigned.",
+        "Interface - Audio Lab and icons: Reverb preset and transition style grids are more balanced, and settings have distinct icons.",
+        "Equaliser - Peak limiter: Custom EQ now avoids clipping when boosted bands are blended (#1100).",
+        "Translations - French: Added text for the manual crossfade options (#1044)."
+      ]
+    },
+    {
+      "title": "Bug Fixes",
+      "items": [
+        "Fixed extra audio sources playing the wrong version of a song, such as an instrumental, karaoke, cover or sped-up track (#1033, #1075, #1093).",
+        "Fixed some correct matches being rejected because of artist credits or soundtrack titles.",
+        "Fixed SponsorBlock and silence skipping carrying over into the next track (#912).",
+        "Fixed the Echo Adaptive Player widget not updating artwork, details and actions on track change (#921).",
+        "Fixed media controls over Bluetooth and in cars when the screen locks (#1042).",
+        "Fixed imported TTML lyrics losing or joining words (#1063).",
+        "Fixed the mini player moving out of place on screen rotation (#1045).",
+        "Fixed the misaligned share icon in song options (#924)."
+      ]
+    },
+    {
+      "title": "Internal",
+      "items": [
+        "Bumped version to 1.4.12 (173).",
+        "Updated Kotlin to 2.5.0 (#1082) and kotlinx-serialization-json to 1.13.0 (#1083).",
+        "Updated NewPipeExtractor to v0.27.1 and PipePipeExtractor to 78e6f0d162.",
+        "Sped up Mix song analysis on Android 15 and later.",
+        "Migrated the database from version 48 to 52.",
+        "Applied code formatting and added tests."
+      ]
+    }
+  ]
+}
